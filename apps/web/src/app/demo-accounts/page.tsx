@@ -114,6 +114,24 @@ export default function DemoAccountsPage() {
             </Card>
           )}
 
+          {demo.data.readOnlyAdminEmail && (
+            <Card className="space-y-2">
+              <h2 className="font-headings text-base font-bold text-ink">
+                How to open the admin demo
+              </h2>
+              <ol className="list-decimal space-y-1 pl-5 text-sm text-inksoft">
+                <li>Select &ldquo;Sign in as Demo Admin (read-only)&rdquo; below.</li>
+                <li>Enter the demo password that the project owner gave you.</li>
+                <li>Leave the authenticator code box empty, then sign in.</li>
+                <li>Use Control Tower and Order Monitoring to explore the sample data.</li>
+              </ol>
+              <p className="text-xs text-inksoft">
+                This account can only view. Changes are refused, and other admin pages show a
+                read-only message.
+              </p>
+            </Card>
+          )}
+
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[
               ...ACCOUNTS,
@@ -163,7 +181,7 @@ export default function DemoAccountsPage() {
               Admin Authenticator Code (TOTP)
             </h2>
             <p className="text-xs text-inksoft">
-              Privileged admin accounts require a 6-digit RFC 6238 TOTP code from your configured
+              The Platform Admin account (not the read-only demo admin) and other privileged accounts require a 6-digit RFC 6238 TOTP code from your configured
               authenticator app or local development seed configuration. TOTP secrets are never
               bundled in the web client.
             </p>
