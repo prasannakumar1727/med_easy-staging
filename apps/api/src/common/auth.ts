@@ -15,6 +15,8 @@ import type { Request } from 'express';
 import { hasPermission, Permission, RoleName } from '@med-easy/shared';
 import { Db, tenantAls } from '../database/db';
 import { AppError, forbidden } from './errors';
+import { DEMO_ADMIN_EMAIL, demoAdminEnabled, demoAdminMayCall } from './demo-admin';
+import { Env } from '../config/env';
 
 export interface Principal {
   userId: string;
@@ -25,6 +27,8 @@ export interface Principal {
   lastAuthAt: Date;
   /** Verified pharmacy memberships (never taken from the client). */
   pharmacyIds: string[];
+  /** The staging-only demo admin: restricted to a fixed list of routes. */
+  readOnlyDemo?: boolean;
 }
 export type AuthedRequest = Request & { principal?: Principal; id?: string };
 
@@ -50,6 +54,7 @@ export class AuthGuard implements CanActivate {
   constructor(
     private db: Db,
     private reflector: Reflector,
+    private env: Env,
   ) {}
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
     const req = ctx.switchToHttp().getRequest<AuthedRequest>();
@@ -65,8 +70,9 @@ export class AuthGuard implements CanActivate {
       mfaVerified: boolean;
       lastAuthAt: Date;
       status: string;
+      email: string;
     }>(
-      `SELECT s.id, s."userId", s."csrfToken", s."mfaVerified", s."lastAuthAt", u.status
+      `SELECT s.id, s."userId", s."csrfToken", s."mfaVerified", s."lastAuthAt", u.status, u.email
          FROM user_sessions s JOIN users u ON u.id = s."userId"
         WHERE s."tokenHash" = $1 AND s."revokedAt" IS NULL AND s."expiresAt" > now()`,
       [sha256(token)],
@@ -85,8 +91,14 @@ export class AuthGuard implements CanActivate {
         [s.userId],
       )
     ).map((r) => r.pharmacyId);
+    const readOnlyDemo = s.email === DEMO_ADMIN_EMAIL;
+    if (readOnlyDemo) {
+      if (!demoAdminEnabled(this.env)) throw new UnauthorizedException();
+      if (!demoAdminMayCall(req.method, req.path))
+        throw new AppError(403, 'DEMO_READ_ONLY', 'The demo admin account is read-only');
+    }
     // Privileged accounts must have completed MFA for this session.
-    if (roles.some((r) => PRIVILEGED.includes(r)) && !s.mfaVerified)
+    if (!readOnlyDemo && roles.some((r) => PRIVILEGED.includes(r)) && !s.mfaVerified)
       throw new AppError(403, 'MFA_REQUIRED', 'Multi-factor authentication required');
     // CSRF: state-changing requests must echo the session's CSRF token.
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
@@ -102,6 +114,7 @@ export class AuthGuard implements CanActivate {
       mfaVerified: s.mfaVerified,
       lastAuthAt: s.lastAuthAt,
       pharmacyIds,
+      readOnlyDemo,
     };
     const need = this.reflector.getAllAndOverride<Permission[]>('perms', [handler, cls]);
     if (need && !need.every((p) => hasPermission(roles, p))) throw forbidden();

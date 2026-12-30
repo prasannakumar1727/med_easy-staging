@@ -18,6 +18,7 @@ import { z } from 'zod';
 import { Db } from '../database/db';
 import { DEMO_MEDICINES } from '../database/demo-seed-data';
 import { Env } from '../config/env';
+import { DEMO_ADMIN_EMAIL, demoAdminEnabled } from '../common/demo-admin';
 import { Me, Principal, Public, Requires } from '../common/auth';
 import { AppError, badRequest, notFound } from '../common/errors';
 import { audit } from '../common/audit';
@@ -53,6 +54,7 @@ export class SystemController {
     );
     return ok({
       isDemo: row?.isDemo ?? false,
+      readOnlyAdminEmail: demoAdminEnabled(this.env) ? DEMO_ADMIN_EMAIL : null,
       sharedPasswordIsPublic: this.env.NODE_ENV === 'development' || this.env.NODE_ENV === 'test',
     });
   }
@@ -1548,10 +1550,12 @@ export class AdminController {
       ),
     );
   }
-  @Requires('security.view') @Get('security-events') async sec() {
+  @Requires('security.view') @Get('security-events') async sec(@Me() me: Principal) {
     return ok(
       await this.db.q(
-        `SELECT type,"userId",ip,"createdAt" FROM security_events ORDER BY "createdAt" DESC LIMIT 100`,
+        `SELECT type,"userId",CASE WHEN $1 THEN NULL ELSE ip END AS ip,"createdAt"
+           FROM security_events ORDER BY "createdAt" DESC LIMIT 100`,
+        [me.readOnlyDemo === true],
       ),
     );
   }

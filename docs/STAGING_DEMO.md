@@ -20,3 +20,9 @@ Accounts (all use `STAGING_DEMO_PASSWORD`), at `@demo.medeasy.test`:
 Notes: the seed runs pending migrations. It stops without writing demo data if the database holds any
 business records that are not part of the demo dataset. No prescription files are created in staging.
 Demo pharmacies serve pincode `000010`.
+
+## Change demo passwords without reseeding
+Set `STAGING_DEMO_PASSWORD`, `ALLOW_STAGING_DEMO_SEED=isolated-synthetic-staging` and, for the
+read-only `demo-admin` account (no authenticator code), `STAGING_DEMO_ADMIN_ENABLED=true`. Deploy once
+with the pre-deploy command `pnpm --filter @med-easy/api db:demo:passwords`, then restore
+`db:migrate` and unset `ALLOW_STAGING_DEMO_SEED`. Demo records are not touched.

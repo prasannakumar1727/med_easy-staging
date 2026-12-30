@@ -1,3 +1,4 @@
+import { DEMO_ADMIN_EMAIL, demoAdminEnabled } from '../../common/demo-admin';
 import { Injectable } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { createHmac, randomBytes } from 'crypto';
@@ -133,7 +134,10 @@ export class AuthService {
     ).map((r) => r.name);
     const privileged = roles.some((r) => r === 'PLATFORM_ADMIN' || r === 'COMPLIANCE_ADMIN');
     let mfaVerified = false;
-    if (privileged) {
+    const demoAdmin = input.email === DEMO_ADMIN_EMAIL;
+    // Fails closed outside staging, and never applies if the account holds any other role.
+    if (demoAdmin && (!demoAdminEnabled(this.env) || roles.join() !== 'PLATFORM_ADMIN')) throw generic;
+    if (privileged && !demoAdmin) {
       if (!u.mfaEnabled || !u.mfaSecret)
         throw new AppError(403, 'MFA_ENROLMENT_REQUIRED', 'Privileged accounts must enrol in MFA');
       if (!input.totp || !verifyTotp(u.mfaSecret, input.totp))

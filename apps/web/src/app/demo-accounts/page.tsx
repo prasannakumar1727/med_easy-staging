@@ -53,7 +53,7 @@ const ACCOUNTS = [
 ];
 
 export default function DemoAccountsPage() {
-  const demo = useApi<{ isDemo: boolean; sharedPasswordIsPublic?: boolean }>('/system/demo-status');
+  const demo = useApi<{ isDemo: boolean; sharedPasswordIsPublic?: boolean; readOnlyAdminEmail?: string | null }>('/system/demo-status');
 
   return (
     <div className="space-y-6">
@@ -115,7 +115,20 @@ export default function DemoAccountsPage() {
           )}
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {ACCOUNTS.map((account) => {
+            {[
+              ...ACCOUNTS,
+              ...(demo.data.readOnlyAdminEmail
+                ? [
+                    {
+                      role: 'Demo Admin (read-only)',
+                      email: demo.data.readOnlyAdminEmail,
+                      desc: 'View platform overview, orders and activity. No code needed; cannot change anything.',
+                      icon: ShieldCheckIcon,
+                      mfa: false,
+                    },
+                  ]
+                : []),
+            ].map((account) => {
               const Icon = account.icon;
               return (
                 <Card key={account.email} className="flex flex-col justify-between gap-4">

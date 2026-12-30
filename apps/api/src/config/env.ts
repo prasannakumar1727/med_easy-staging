@@ -24,6 +24,8 @@ const schema = z.object({
   S3_FORCE_PATH_STYLE: z.enum(['true', 'false']).optional().default('true'),
   // 'false' (never in production) switches every file upload off, so no scanner or bucket is needed.
   FILE_UPLOADS_ENABLED: z.enum(['true', 'false']).default('true'),
+  // Read-only, MFA-free demo admin. Honoured in staging only.
+  STAGING_DEMO_ADMIN_ENABLED: z.enum(['true', 'false']).default('false'),
   CLAMAV_HOST: z.string().optional().default(''),
   CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).optional().default(3310),
   PAYMENT_PROVIDER: z.enum(['mock', 'disabled']).default('mock'),
