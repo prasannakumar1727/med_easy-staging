@@ -42,6 +42,45 @@ export function assertDemoSeedEnvironment(
   return demoDatabaseUrl;
 }
 
+export const STAGING_SEED_CONFIRMATION = 'isolated-synthetic-staging';
+
+/**
+ * Resolves where and how the demo dataset may be seeded. Development/test keeps the local-only
+ * rules above. Staging is an explicit opt-in with private credentials and no prescription files.
+ * Production is always refused. Reset deliberately does not use this and stays local-only.
+ */
+export function resolveDemoSeedTarget(env: NodeJS.ProcessEnv) {
+  if (env.NODE_ENV !== 'staging')
+    return {
+      connectionString: assertDemoSeedEnvironment(
+        env.NODE_ENV,
+        env.DEMO_DATABASE_URL,
+        env.DATABASE_URL,
+      ),
+      password: DEMO_PASSWORD,
+      adminTotpSecret: DEMO_ADMIN_TOTP_SECRET,
+      includeDocuments: true,
+    };
+
+  if (env.ALLOW_STAGING_DEMO_SEED !== STAGING_SEED_CONFIRMATION)
+    throw new Error(
+      `Staging demo seeding requires ALLOW_STAGING_DEMO_SEED=${STAGING_SEED_CONFIRMATION}`,
+    );
+  if (!env.DATABASE_URL) throw new Error('DATABASE_URL is required for staging demo seeding');
+  const password = env.STAGING_DEMO_PASSWORD ?? '';
+  if (password.length < 14 || password.length > 128 || password === DEMO_PASSWORD)
+    throw new Error('STAGING_DEMO_PASSWORD must be a private value of 14 to 128 characters');
+  const adminTotpSecret = env.STAGING_DEMO_ADMIN_TOTP_SECRET ?? '';
+  if (!/^(?:[0-9a-fA-F]{2}){20,64}$/.test(adminTotpSecret) || adminTotpSecret === DEMO_ADMIN_TOTP_SECRET)
+    throw new Error('STAGING_DEMO_ADMIN_TOTP_SECRET must be a private hex value of at least 40 characters');
+  return {
+    connectionString: env.DATABASE_URL,
+    password,
+    adminTotpSecret,
+    includeDocuments: false,
+  };
+}
+
 export function demoId(entityType: string, fixtureKey: string): string {
   const hash = createHash('sha256').update(`${DEMO_DATASET}:${entityType}:${fixtureKey}`).digest();
   hash[6] = (hash[6] & 0x0f) | 0x50;

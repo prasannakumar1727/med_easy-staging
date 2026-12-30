@@ -53,7 +53,7 @@ const ACCOUNTS = [
 ];
 
 export default function DemoAccountsPage() {
-  const demo = useApi<{ isDemo: boolean }>('/system/demo-status');
+  const demo = useApi<{ isDemo: boolean; sharedPasswordIsPublic?: boolean }>('/system/demo-status');
 
   return (
     <div className="space-y-6">
@@ -92,18 +92,27 @@ export default function DemoAccountsPage() {
         </Card>
       ) : (
         <>
-          <Card className="flex flex-wrap items-center justify-between gap-4 border-[#ead88f] bg-rxbg">
-            <div>
-              <StatusPill tone="rx" label="DEVELOPMENT ONLY" showDot={false} />
-              <p className="mt-1.5 text-sm font-semibold text-rx">Shared seeded demo password</p>
+          {demo.data.sharedPasswordIsPublic ? (
+            <Card className="flex flex-wrap items-center justify-between gap-4 border-[#ead88f] bg-rxbg">
+              <div>
+                <StatusPill tone="rx" label="DEVELOPMENT ONLY" showDot={false} />
+                <p className="mt-1.5 text-sm font-semibold text-rx">Shared seeded demo password</p>
+                <p className="mt-0.5 text-xs text-rx/85">
+                  Use only in the isolated local demo database.
+                </p>
+              </div>
+              <code className="select-all rounded-xl border border-[#ead88f] bg-white px-4 py-2 font-mono text-base font-bold text-ink">
+                DemoOnly-Reset-Me-2026!
+              </code>
+            </Card>
+          ) : (
+            <Card className="border-[#ead88f] bg-rxbg">
+              <p className="text-sm font-semibold text-rx">Synthetic staging accounts</p>
               <p className="mt-0.5 text-xs text-rx/85">
-                Use only in the isolated local demo database.
+                The password is private. Ask the project owner for access.
               </p>
-            </div>
-            <code className="select-all rounded-xl border border-[#ead88f] bg-white px-4 py-2 font-mono text-base font-bold text-ink">
-              DemoOnly-Reset-Me-2026!
-            </code>
-          </Card>
+            </Card>
+          )}
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {ACCOUNTS.map((account) => {

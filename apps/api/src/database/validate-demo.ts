@@ -1,21 +1,19 @@
 import { Pool } from 'pg';
 import { LocalStorage } from '../modules/prescriptions/storage';
-import { assertDemoSeedEnvironment } from './demo-seed-data';
+import { resolveDemoSeedTarget } from './demo-seed-data';
 import { migrate } from './migrate';
 import { validateDemoData } from './seed-demo';
 
 async function main() {
-  const connectionString = assertDemoSeedEnvironment(
-    process.env.NODE_ENV,
-    process.env.DEMO_DATABASE_URL,
-    process.env.DATABASE_URL,
-  );
+  const target = resolveDemoSeedTarget(process.env);
+  const { connectionString } = target;
   const pool = new Pool({ connectionString });
   try {
     await migrate(pool);
     const result = await validateDemoData(
       pool,
       new LocalStorage(process.env.LOCAL_STORAGE_DIR ?? './uploads-local'),
+      target,
     );
     console.log('Demo dataset validation passed:', JSON.stringify(result));
   } finally {

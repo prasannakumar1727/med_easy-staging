@@ -5,19 +5,17 @@ import { PERMISSIONS, ROLE_PERMISSIONS, ROLES } from '@med-easy/shared';
 import { LocalStorage } from '../modules/prescriptions/storage';
 import { migrate } from './migrate';
 import {
-  assertDemoSeedEnvironment,
   buildSyntheticPrescriptionPdf,
   DEMO_ADMIN,
-  DEMO_ADMIN_TOTP_SECRET,
   DEMO_CATEGORIES,
   DEMO_CUSTOMERS,
   DEMO_DATASET,
   DEMO_DELIVERY_PARTNERS,
   DEMO_MEDICINES,
   DEMO_ORDERS,
-  DEMO_PASSWORD,
   DEMO_PHARMACIES,
   DEMO_STAFF,
+  resolveDemoSeedTarget,
   demoId,
 } from './demo-seed-data';
 
@@ -154,13 +152,9 @@ async function seedRoles(client: PoolClient) {
 }
 
 export async function seedDemoData(pool: Pool, storage: LocalStorage, now = new Date()) {
-  assertDemoSeedEnvironment(
-    process.env.NODE_ENV,
-    process.env.DEMO_DATABASE_URL,
-    process.env.DATABASE_URL,
-  );
+  const target = resolveDemoSeedTarget(process.env);
   await migrate(pool);
-  const passwordHash = await argon2.hash(DEMO_PASSWORD, { type: argon2.argon2id });
+  const passwordHash = await argon2.hash(target.password, { type: argon2.argon2id });
   const pharmacyIds = DEMO_PHARMACIES.map((pharmacy) => demoId('pharmacies', pharmacy.key));
   const customerIds = DEMO_CUSTOMERS.map((customer) => demoId('users', customer.key));
   const deliveryIds = DEMO_DELIVERY_PARTNERS.map((partner) => demoId('users', partner.key));
@@ -284,7 +278,7 @@ export async function seedDemoData(pool: Pool, storage: LocalStorage, now = new 
             0,
             null,
             user.admin,
-            user.admin ? DEMO_ADMIN_TOTP_SECRET : null,
+            user.admin ? target.adminTotpSecret : null,
           ],
         ),
       );
@@ -569,6 +563,7 @@ export async function seedDemoData(pool: Pool, storage: LocalStorage, now = new 
         ),
       );
       prescriptionIds.set(orderIndex, prescriptionId);
+      if (target.includeDocuments) {
       const storageKey = `private/demo-fixtures/${prescriptionId}.pdf`;
       const pdf = buildSyntheticPrescriptionPdf(orderIndex + 1);
       pendingDocuments.push({ key: storageKey, data: pdf });
@@ -589,6 +584,7 @@ export async function seedDemoData(pool: Pool, storage: LocalStorage, now = new 
           ],
         ),
       );
+      }
       if (order.rx === 'APPROVED' || order.rx === 'REJECTED') {
         const pharmacist = pharmacistIds[customerIndex % pharmacistIds.length];
         await persistDemoRow(
@@ -901,7 +897,7 @@ export async function seedDemoData(pool: Pool, storage: LocalStorage, now = new 
     client.release();
   }
   for (const document of pendingDocuments) await storage.put(document.key, document.data);
-  await validateDemoData(pool, storage);
+  await validateDemoData(pool, storage, target);
   return {
     pharmacies: DEMO_PHARMACIES.length,
     customers: DEMO_CUSTOMERS.length,
@@ -933,7 +929,11 @@ function orderHistory(status: string, requiresRx: boolean, rejectedRx: boolean):
   return [...history, 'DELIVERED'];
 }
 
-export async function validateDemoData(pool: Pool, storage?: LocalStorage) {
+export async function validateDemoData(
+  pool: Pool,
+  storage?: LocalStorage,
+  { includeDocuments = true } = {},
+) {
   const counts = await pool.query<{
     pharmacies: number;
     customers: number;
@@ -1003,7 +1003,7 @@ export async function validateDemoData(pool: Pool, storage?: LocalStorage) {
     cartItems: 9,
     refillPlans: 5,
     prescriptions: 6,
-    documents: 6,
+    documents: includeDocuments ? 6 : 0,
     owners: 4,
     pharmacists: 4,
     inventoryStaff: 4,
@@ -1058,11 +1058,7 @@ export async function validateDemoData(pool: Pool, storage?: LocalStorage) {
 }
 
 async function main() {
-  const connectionString = assertDemoSeedEnvironment(
-    process.env.NODE_ENV,
-    process.env.DEMO_DATABASE_URL,
-    process.env.DATABASE_URL,
-  );
+  const { connectionString } = resolveDemoSeedTarget(process.env);
   const pool = new Pool({ connectionString });
   const storageDir = process.env.LOCAL_STORAGE_DIR ?? './uploads-local';
   const demoNow = new Date();

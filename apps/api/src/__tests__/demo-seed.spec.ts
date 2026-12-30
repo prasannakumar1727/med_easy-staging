@@ -9,6 +9,9 @@ import {
   DEMO_PHARMACIES,
   DEMO_STAFF,
   demoId,
+  DEMO_PASSWORD,
+  resolveDemoSeedTarget,
+  STAGING_SEED_CONFIRMATION,
 } from '../database/demo-seed-data';
 
 describe('isolated demo seed fixtures', () => {
@@ -85,5 +88,24 @@ describe('isolated demo seed fixtures', () => {
     expect(pdf.toString('ascii')).toContain('NOT A PRESCRIPTION - NOT FOR CLINICAL USE');
     expect(pdf.toString('ascii')).toContain('Contains no real patient, medicine, dose');
     expect(pdf.toString('ascii')).toContain('startxref');
+  });
+
+  it('seeds staging only with an explicit opt-in and private credentials', () => {
+    const env: NodeJS.ProcessEnv = {
+      NODE_ENV: 'staging',
+      DATABASE_URL: 'postgres://db.internal/railway',
+      ALLOW_STAGING_DEMO_SEED: STAGING_SEED_CONFIRMATION,
+      STAGING_DEMO_PASSWORD: 'private-test-value-123',
+      STAGING_DEMO_ADMIN_TOTP_SECRET: 'ab'.repeat(20),
+    };
+    expect(resolveDemoSeedTarget(env).includeDocuments).toBe(false);
+    for (const bad of [
+      { ALLOW_STAGING_DEMO_SEED: undefined },
+      { STAGING_DEMO_PASSWORD: DEMO_PASSWORD },
+      { STAGING_DEMO_PASSWORD: 'short' },
+      { STAGING_DEMO_ADMIN_TOTP_SECRET: undefined },
+      { NODE_ENV: 'production' },
+    ])
+      expect(() => resolveDemoSeedTarget({ ...env, ...bad })).toThrow();
   });
 });

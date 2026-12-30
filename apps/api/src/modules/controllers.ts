@@ -38,7 +38,10 @@ const demoMedicineGenericName = demoCatalogueName('genericName');
 
 @Controller('system')
 export class SystemController {
-  constructor(private db: Db) {}
+  constructor(
+    private db: Db,
+    private env: Env,
+  ) {}
 
   @Public()
   @Get('demo-status')
@@ -48,7 +51,10 @@ export class SystemController {
          SELECT 1 FROM demo_record_registry WHERE dataset='medeasy-demo-v1'
        ) AS "isDemo"`,
     );
-    return ok({ isDemo: row?.isDemo ?? false });
+    return ok({
+      isDemo: row?.isDemo ?? false,
+      sharedPasswordIsPublic: this.env.NODE_ENV === 'development' || this.env.NODE_ENV === 'test',
+    });
   }
 }
 
