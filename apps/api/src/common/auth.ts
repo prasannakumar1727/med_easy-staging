@@ -15,7 +15,12 @@ import type { Request } from 'express';
 import { hasPermission, Permission, RoleName } from '@med-easy/shared';
 import { Db, tenantAls } from '../database/db';
 import { AppError, forbidden } from './errors';
-import { DEMO_ADMIN_EMAIL, demoAdminEnabled, demoAdminMayCall } from './demo-admin';
+import {
+  DEMO_ADMIN_EMAIL,
+  demoAdminEnabled,
+  demoAdminMayCall,
+  retiredDemoLogin,
+} from './demo-admin';
 import { Env } from '../config/env';
 
 export interface Principal {
@@ -77,7 +82,8 @@ export class AuthGuard implements CanActivate {
         WHERE s."tokenHash" = $1 AND s."revokedAt" IS NULL AND s."expiresAt" > now()`,
       [sha256(token)],
     );
-    if (!s || s.status !== 'ACTIVE') throw new UnauthorizedException();
+    if (!s || s.status !== 'ACTIVE' || retiredDemoLogin(this.env, s.email))
+      throw new UnauthorizedException();
     const roles = (
       await this.db.q<{ name: RoleName }>(
         `SELECT r.name FROM user_role_assignments a JOIN roles r ON r.id = a."roleId" WHERE a."userId" = $1`,

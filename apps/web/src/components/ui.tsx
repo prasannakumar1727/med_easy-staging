@@ -116,7 +116,12 @@ export const Badge = ({
     slate: 'bg-muted text-inksoft',
   }[tone];
   return (
-    <span className={cx('inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-[11px] font-semibold', t)}>
+    <span
+      className={cx(
+        'inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-[11px] font-semibold',
+        t,
+      )}
+    >
       {children}
     </span>
   );
@@ -190,17 +195,22 @@ export const Empty = ({ title, hint }: { title: string; hint?: ReactNode }) => (
   </Card>
 );
 
-export const ErrorBox = ({ error }: { error: ApiError | Error }) => (
-  <div
-    role="alert"
-    className="rounded border border-[#f0c7c5] bg-criticalbg px-3.5 py-2.5 text-xs font-medium text-critical"
-  >
-    {error.message}
-    {error instanceof ApiError && error.requestId && (
-      <span className="mt-1 block text-[11px] opacity-80">Reference: {error.requestId}</span>
-    )}
-  </div>
-);
+export const ErrorBox = ({ error }: { error: ApiError | Error }) =>
+  error instanceof ApiError && error.code === 'DEMO_READ_ONLY' ? (
+    <Notice>
+      Restricted in the read-only demo. This section or action needs a full administrator account.
+    </Notice>
+  ) : (
+    <div
+      role="alert"
+      className="rounded border border-[#f0c7c5] bg-criticalbg px-3.5 py-2.5 text-xs font-medium text-critical"
+    >
+      {error.message}
+      {error instanceof ApiError && error.requestId && (
+        <span className="mt-1 block text-[11px] opacity-80">Reference: {error.requestId}</span>
+      )}
+    </div>
+  );
 
 export const Notice = ({ children }: { children: ReactNode }) => (
   <div

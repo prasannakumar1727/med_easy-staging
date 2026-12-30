@@ -85,7 +85,8 @@ export default function AdminSettlementsPage() {
   const isAdmin = Boolean(
     me?.roles.some((r) => r === 'PLATFORM_ADMIN' || r === 'COMPLIANCE_ADMIN'),
   );
-  const canSettle = Boolean(me?.roles.includes('PLATFORM_ADMIN'));
+  const readOnly = Boolean(me?.readOnly);
+  const canSettle = !readOnly && Boolean(me?.roles.includes('PLATFORM_ADMIN'));
 
   const data = useApi<AdminSettlementsData>(isAdmin ? '/admin/settlements' : null);
   const onboarding = useApi<OnboardingData>(isAdmin ? '/admin/onboarding' : null);
@@ -159,6 +160,13 @@ export default function AdminSettlementsPage() {
             bank/UTR reference. Clicking settle records a completed external transfer — it does not
             initiate fake automated payouts.
           </Notice>
+          {readOnly && (
+            <Notice>
+              Read-only demo: you can view synthetic demo records. Verifying UPI accounts and
+              recording payouts need a full administrator account. An empty list means no demo
+              record of that kind exists yet.
+            </Notice>
+          )}
           {err && <p role="alert" className="rounded border border-[#f0c7c5] bg-criticalbg p-3 text-xs font-medium text-critical">{err}</p>}
           {msg && <p role="status" className="rounded border border-[#bde2c8] bg-successbg p-3 text-xs font-semibold text-success">{msg}</p>}
 
@@ -190,7 +198,9 @@ export default function AdminSettlementsPage() {
                               <td className="py-2.5 font-mono text-ink">{acc.upiVpaMasked ?? '—'}</td>
                               <td className="py-2.5"><StatusBadge status={acc.verificationStatus} /></td>
                               <td className="py-2.5 text-right">
-                                {acc.verificationStatus === 'PENDING_VERIFICATION' ? (
+                                {acc.verificationStatus === 'PENDING_VERIFICATION' && readOnly ? (
+                                  <span className="text-[11px] text-inksoft">View only</span>
+                                ) : acc.verificationStatus === 'PENDING_VERIFICATION' ? (
                                   <div className="flex justify-end gap-1.5">
                                     <Button
                                       disabled={busyId === acc.id}

@@ -10,6 +10,7 @@ import {
   Card,
   ErrorBox,
   MetricCard,
+  Notice,
   SectionHeading,
   Skeleton,
 } from '@/components/ui';
@@ -126,7 +127,7 @@ export default function AdminDashboard() {
               Live database data
             </span>
           )}
-          {isAdmin && (
+          {isAdmin && !me?.readOnly && (
           <button
             type="button"
             onClick={async () => {
@@ -154,6 +155,12 @@ export default function AdminDashboard() {
         </div>
       </div>
       {error && <ErrorBox error={error} />}
+      {me?.readOnly && (
+        <Notice>
+          Read-only demo: you can view platform data. Approving pharmacies and running jobs need a
+          full administrator account.
+        </Notice>
+      )}
       {notice && (
         <p role="status" className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-800">
           {notice}
@@ -280,7 +287,7 @@ export default function AdminDashboard() {
                             <td className="py-3">
                               <div className="flex justify-end gap-2">
                                 <Button
-                                  disabled={busyId === pharmacy.id || !pharmacy.licenseVerified}
+                                  disabled={me?.readOnly || busyId === pharmacy.id || !pharmacy.licenseVerified}
                                   onClick={() => void decide(pharmacy, 'VERIFIED')}
                                   aria-label={`Verify ${pharmacy.name}`}
                                 >
@@ -288,7 +295,7 @@ export default function AdminDashboard() {
                                 </Button>
                                 <Button
                                   variant="danger"
-                                  disabled={busyId === pharmacy.id}
+                                  disabled={me?.readOnly || busyId === pharmacy.id}
                                   onClick={() => void decide(pharmacy, 'REJECTED')}
                                   aria-label={`Reject ${pharmacy.name}`}
                                 >
@@ -319,7 +326,7 @@ export default function AdminDashboard() {
                         <div className="mt-3 flex gap-2">
                           <Button
                             className="flex-1"
-                            disabled={busyId === pharmacy.id || !pharmacy.licenseVerified}
+                            disabled={me?.readOnly || busyId === pharmacy.id || !pharmacy.licenseVerified}
                             onClick={() => void decide(pharmacy, 'VERIFIED')}
                           >
                             Verify
@@ -327,7 +334,7 @@ export default function AdminDashboard() {
                           <Button
                             className="flex-1"
                             variant="danger"
-                            disabled={busyId === pharmacy.id}
+                            disabled={me?.readOnly || busyId === pharmacy.id}
                             onClick={() => void decide(pharmacy, 'REJECTED')}
                           >
                             Reject

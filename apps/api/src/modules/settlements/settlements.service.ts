@@ -679,7 +679,7 @@ export class SettlementsService {
   }
 
   // ── Admin Payout Verification & Settlement Processing ──────────────────────
-  async listAdminSettlements() {
+  async listAdminSettlements(demoOnly = false) {
     const pharmacy = await this.db.q(
       `SELECT ps.id, ps."orderId", ps."pharmacyId", p.name AS "pharmacyName",
               ps."medicineSubtotalPaise"::text, ps."commissionBps",
@@ -687,8 +687,11 @@ export class SettlementsService {
               ps.status, ps."settlementRef", ps."payoutVpaMasked", ps."settledAt", ps."createdAt"
          FROM pharmacy_settlements ps
          JOIN pharmacies p ON p.id=ps."pharmacyId"
+        WHERE (NOT $1 OR EXISTS (SELECT 1 FROM demo_record_registry d
+                 WHERE d."entityType"='pharmacies' AND d."entityId"=ps."pharmacyId"))
         ORDER BY CASE WHEN ps.status='PENDING_SETTLEMENT' THEN 0 ELSE 1 END, ps."createdAt" DESC
         LIMIT 100`,
+      [demoOnly],
     );
     const delivery = await this.db.q(
       `SELECT ds.id, ds."orderId", ds."partnerId", u."fullName" AS "partnerName",
@@ -696,8 +699,11 @@ export class SettlementsService {
               ds.status, ds."settlementRef", ds."payoutVpaMasked", ds."settledAt", ds."createdAt"
          FROM delivery_settlements ds
          JOIN users u ON u.id=ds."partnerId"
+        WHERE (NOT $1 OR EXISTS (SELECT 1 FROM demo_record_registry d
+                 WHERE d."entityType"='users' AND d."entityId"=ds."partnerId"))
         ORDER BY CASE WHEN ds.status='PENDING_SETTLEMENT' THEN 0 ELSE 1 END, ds."createdAt" DESC
         LIMIT 100`,
+      [demoOnly],
     );
     const payoutAccounts = await this.db.q<{
       id: string;
@@ -713,8 +719,11 @@ export class SettlementsService {
       `SELECT id, "entityType", "entityId", "accountHolderName", "upiVpa",
               "verificationStatus", "verificationNotes", "verifiedAt", "updatedAt"
          FROM payout_accounts
+        WHERE (NOT $1 OR EXISTS (SELECT 1 FROM demo_record_registry d
+                 WHERE d."entityType" IN ('pharmacies','users') AND d."entityId"=payout_accounts."entityId"))
         ORDER BY CASE WHEN "verificationStatus"='PENDING_VERIFICATION' THEN 0 ELSE 1 END, "updatedAt" DESC
         LIMIT 100`,
+      [demoOnly],
     );
     return {
       pharmacy,
@@ -733,7 +742,8 @@ export class SettlementsService {
     };
   }
 
-  async listAdminOnboarding() {
+  async listAdminOnboarding(demoOnly = false) {
+    // Applications are public submissions: the demo admin only sees synthetic-domain ones.
     const pharmacies = await this.db.q<{
       id: string;
       pharmacyName: string;
@@ -748,7 +758,9 @@ export class SettlementsService {
     }>(
       `SELECT id, "pharmacyName", "ownerName", email, city, pincode, "licenseNumber", "upiVpa", status, "createdAt"
          FROM pharmacy_onboarding_applications
+        WHERE (NOT $1 OR lower(email) LIKE '%@demo.medeasy.test')
         ORDER BY "createdAt" DESC LIMIT 50`,
+      [demoOnly],
     );
     const delivery = await this.db.q<{
       id: string;
@@ -762,7 +774,9 @@ export class SettlementsService {
     }>(
       `SELECT id, "fullName", email, city, "vehicleType", "upiVpa", status, "createdAt"
          FROM delivery_onboarding_applications
+        WHERE (NOT $1 OR lower(email) LIKE '%@demo.medeasy.test')
         ORDER BY "createdAt" DESC LIMIT 50`,
+      [demoOnly],
     );
     return {
       pharmacies: pharmacies.map((p) => ({ ...p, upiVpa: undefined, upiVpaMasked: maskUpiVpa(p.upiVpa) })),

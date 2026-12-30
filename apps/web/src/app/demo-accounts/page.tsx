@@ -3,10 +3,8 @@ import Link from 'next/link';
 import { useApi } from '@/lib/hooks';
 import {
   DispatchTruckIcon,
-  InventoryBoxIcon,
   OverviewGridIcon,
   PharmacyBuildingIcon,
-  RxBoxIcon,
   ShieldCheckIcon,
 } from '@/components/icons/MedIcons';
 import { ErrorBanner, StatusPill } from '@/components/common/MedUi';
@@ -37,18 +35,6 @@ const ACCOUNTS = [
     desc: 'Verify pharmacies, monitor orders, audit logs & security events (MFA).',
     icon: ShieldCheckIcon,
     mfa: true,
-  },
-  {
-    role: 'Inventory Staff (Legacy)',
-    email: 'inventory01@demo.medeasy.test',
-    desc: 'Existing legacy account — opens Inventory & Batches tab inside the unified dashboard.',
-    icon: InventoryBoxIcon,
-  },
-  {
-    role: 'Pharmacist (Legacy)',
-    email: 'pharmacist03@demo.medeasy.test',
-    desc: 'Existing legacy account — opens Rx Review Desk tab inside the unified dashboard.',
-    icon: RxBoxIcon,
   },
 ];
 
@@ -134,7 +120,8 @@ export default function DemoAccountsPage() {
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {[
-              ...ACCOUNTS,
+              // The MFA admin is a local development login; staging offers the read-only one.
+              ...ACCOUNTS.filter((a) => demo.data?.sharedPasswordIsPublic || !a.mfa),
               ...(demo.data.readOnlyAdminEmail
                 ? [
                     {
@@ -176,16 +163,18 @@ export default function DemoAccountsPage() {
             })}
           </div>
 
+          {demo.data.sharedPasswordIsPublic && (
           <Card className="space-y-2">
             <h2 className="font-headings text-base font-bold text-ink">
               Admin Authenticator Code (TOTP)
             </h2>
             <p className="text-xs text-inksoft">
-              The Platform Admin account (not the read-only demo admin) and other privileged accounts require a 6-digit RFC 6238 TOTP code from your configured
+              The Platform Admin account and other privileged accounts require a 6-digit RFC 6238 TOTP code from your configured
               authenticator app or local development seed configuration. TOTP secrets are never
               bundled in the web client.
             </p>
           </Card>
+          )}
         </>
       )}
     </div>

@@ -15,7 +15,8 @@
 6. Remove the pre-deploy command and `ALLOW_STAGING_DEMO_SEED`, so later deploys do not reset demo data.
 
 Accounts (all use `STAGING_DEMO_PASSWORD`), at `@demo.medeasy.test`:
-`customer01`, `owner01`, `pharmacist03`, `delivery01`, `admin` (also needs the authenticator code).
+`customer01`, `owner01`, `delivery01`, and `demo-admin` (see below). `owner01` covers inventory and
+prescription review; staging refuses sign-in to the seeded `pharmacistNN` and `inventoryNN` accounts.
 
 Notes: the seed runs pending migrations. It stops without writing demo data if the database holds any
 business records that are not part of the demo dataset. No prescription files are created in staging.

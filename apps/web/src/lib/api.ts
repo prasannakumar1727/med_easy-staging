@@ -65,6 +65,8 @@ export interface Me {
   userId: string;
   roles: string[];
   csrfToken: string;
+  /** Set for the staging demo admin, which can view but not change anything. */
+  readOnly?: boolean;
 }
 export interface CartLine {
   listingId: string;

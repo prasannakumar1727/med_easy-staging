@@ -135,14 +135,14 @@ export class SettlementsController {
   // ── Admin Settlements, Payout Verification & Onboarding Queue ──────────────
   @Requires('audit.view')
   @Get('admin/settlements')
-  async adminSettlements() {
-    return ok(await this.svc.listAdminSettlements());
+  async adminSettlements(@Me() me: Principal) {
+    return ok(await this.svc.listAdminSettlements(me.readOnlyDemo === true));
   }
 
   @Requires('audit.view')
   @Get('admin/onboarding')
-  async adminOnboarding() {
-    return ok(await this.svc.listAdminOnboarding());
+  async adminOnboarding(@Me() me: Principal) {
+    return ok(await this.svc.listAdminOnboarding(me.readOnlyDemo === true));
   }
 
   @Requires('pharmacy.approve')

@@ -130,9 +130,11 @@ export default function AdminReconciliationPage() {
             >
               Export Orders CSV
             </a>
+            me?.readOnly ? undefined : (
             <Button variant="ghost" disabled={busy === 'expire'} onClick={() => void runExpire()}>
               {busy === 'expire' ? 'Checking…' : 'Expire Stale Orders'}
             </Button>
+          )
           </div>
         }
       />

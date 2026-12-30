@@ -1,4 +1,4 @@
-import { DEMO_ADMIN_EMAIL, demoAdminEnabled } from '../../common/demo-admin';
+import { DEMO_ADMIN_EMAIL, demoAdminEnabled, retiredDemoLogin } from '../../common/demo-admin';
 import { Injectable } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { createHmac, randomBytes } from 'crypto';
@@ -114,7 +114,7 @@ export class AuthService {
     }
     if (u.lockedUntil && u.lockedUntil > new Date())
       throw new AppError(429, 'ACCOUNT_LOCKED', 'Too many attempts. Try again later.');
-    if (u.status !== 'ACTIVE') throw generic;
+    if (u.status !== 'ACTIVE' || retiredDemoLogin(this.env, input.email)) throw generic;
     if (!(await argon2.verify(u.passwordHash, input.password))) {
       await this.db.q(
         `UPDATE users SET "failedLogins"="failedLogins"+1, "lockedUntil" = CASE WHEN "failedLogins"+1 >= $2 THEN now() + ($3 || ' minutes')::interval ELSE "lockedUntil" END WHERE id=$1`,

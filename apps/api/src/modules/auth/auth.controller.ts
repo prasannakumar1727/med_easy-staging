@@ -52,6 +52,7 @@ export class AuthController {
         roles: me.roles,
         csrfToken: me.csrf,
         pharmacyCount: me.pharmacyIds.length,
+        readOnly: me.readOnlyDemo === true,
       },
     };
   }

@@ -66,7 +66,7 @@ export default function LoginPage() {
           </h1>
           <p className="text-sm leading-relaxed text-white/80">
             Sign in with your Med Easy account to order verified medicines, manage prescriptions,
-            or access your pharmacy, pharmacist, delivery, or admin workspace.
+            or access your pharmacy, delivery, or admin workspace.
           </p>
         </div>
 
@@ -109,7 +109,7 @@ export default function LoginPage() {
             error={errors.password?.message}
           />
           <Field
-            label="Authenticator code (admins only)"
+            label="Authenticator code (full admins only; leave empty for demo accounts)"
             inputMode="numeric"
             placeholder="6-digit TOTP code"
             {...register('totp')}
