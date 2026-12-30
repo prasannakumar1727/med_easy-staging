@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="580" viewBox="0 0 760 580" fill="none">
+  <rect width="760" height="580" rx="36" fill="#EEF4FF"/>
+  <circle cx="628" cy="106" r="82" fill="#D9E7FF"/>
+  <circle cx="88" cy="500" r="118" fill="#DCEAFF"/>
+  <path d="M92 402c48-72 112-110 190-110h294c59 0 98 32 112 86l28 105H90l2-81Z" fill="#D1DFF5"/>
+  <rect x="142" y="144" width="480" height="302" rx="24" fill="#fff" stroke="#C9D8F1" stroke-width="6"/>
+  <path d="M142 183c0-22 18-40 40-40h400c22 0 40 18 40 40v57H142v-57Z" fill="#2458A7"/>
+  <path d="M204 196h356" stroke="#B8D0FA" stroke-width="9" stroke-linecap="round"/>
+  <text x="382" y="222" fill="#fff" font-family="Arial, sans-serif" font-size="24" font-weight="700" text-anchor="middle" letter-spacing="3">NEIGHBOURHOOD PHARMACIES</text>
+  <rect x="174" y="272" width="188" height="132" rx="14" fill="#F4F7FC" stroke="#D8E2F0" stroke-width="4"/>
+  <rect x="400" y="272" width="188" height="132" rx="14" fill="#F4F7FC" stroke="#D8E2F0" stroke-width="4"/>
+  <path d="M198 304h140M198 324h104" stroke="#7892B8" stroke-width="7" stroke-linecap="round"/>
+  <path d="M424 304h140M424 324h104" stroke="#7892B8" stroke-width="7" stroke-linecap="round"/>
+  <g transform="translate(220 346)">
+    <rect width="34" height="42" rx="6" fill="#fff" stroke="#B8C9E2" stroke-width="3"/>
+    <path d="M5 18h24" stroke="#2B62B3" stroke-width="7"/>
+    <rect x="45" y="4" width="32" height="38" rx="15" fill="#D8E6FF" stroke="#8AA9DB" stroke-width="3"/>
+    <path d="M61 6v34" stroke="#8AA9DB" stroke-width="3"/>
+    <rect x="92" y="8" width="44" height="32" rx="16" fill="#fff" stroke="#8AA9DB" stroke-width="3"/>
+    <path d="M114 10v28" stroke="#8AA9DB" stroke-width="3"/>
+  </g>
+  <g transform="translate(52 264)">
+    <circle cx="62" cy="50" r="36" fill="#E9B99E"/>
+    <path d="M27 48c0-32 19-51 42-51 23 0 39 15 39 42-13-7-27-12-47-9-13 2-23 8-34 18Z" fill="#334A67"/>
+    <path d="M18 184c4-62 23-98 59-98s56 36 61 98H18Z" fill="#fff" stroke="#C8D7ED" stroke-width="4"/>
+    <path d="M49 103v81M107 103v81" stroke="#2F67B8" stroke-width="10" stroke-linecap="round"/>
+    <path d="M77 98v39" stroke="#2F67B8" stroke-width="5"/>
+    <circle cx="77" cy="145" r="12" fill="#2F67B8"/>
+    <path d="M44 145h22" stroke="#2F67B8" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(598 300)">
+    <circle cx="54" cy="42" r="30" fill="#D99C7C"/>
+    <path d="M24 42c0-27 14-42 33-42 17 0 30 12 30 34-13-8-28-10-42-5-8 3-14 7-21 13Z" fill="#31445D"/>
+    <path d="M4 174c4-57 21-88 51-88 32 0 48 31 52 88H4Z" fill="#5F89C6"/>
+    <path d="M48 98v46M75 98v46" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+    <rect x="31" y="130" width="62" height="34" rx="12" fill="#fff"/>
+    <path d="M49 147h26M62 135v24" stroke="#2F67B8" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <rect x="240" y="472" width="280" height="48" rx="24" fill="#fff" stroke="#D6E3F7" stroke-width="3"/>
+  <circle cx="270" cy="496" r="10" fill="#438A71"/>
+  <text x="392" y="502" fill="#29466D" font-family="Arial, sans-serif" font-size="17" font-weight="700" text-anchor="middle">Compare local availability</text>
+</svg>

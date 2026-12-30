@@ -1,0 +1,12 @@
+MED EASY - DEVELOPER HANDOVER
+
+1. This project uses NestJS, PostgreSQL, Redis, Next.js and Docker Compose.
+2. The local demo database is named medeasy_demo.
+3. Do not assume the frontend is fully connected to the backend.
+4. Do not replace the existing backend/database architecture without agreement.
+5. Keep prescription sales disabled.
+6. Keep real payment and WhatsApp integrations disabled until authorized.
+7. Never commit .env files, passwords, API keys or credentials.
+8. Coordinate database migrations and backend changes with the existing developer.
+9. Test all role-based workflows after frontend integration.
+10. This is a development/demo environment, not a production deployment.

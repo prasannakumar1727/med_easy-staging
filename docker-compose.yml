@@ -1,0 +1,57 @@
+# Local DEVELOPMENT stack. Uses mock providers; needs no AWS, payment or WhatsApp credentials.
+# Secrets below are throwaway local values, never reuse them anywhere else.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: medeasy, POSTGRES_PASSWORD: medeasy_dev, POSTGRES_DB: medeasy }
+    ports: ['5432:5432']
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      { test: ['CMD-SHELL', 'pg_isready -U medeasy'], interval: 5s, timeout: 3s, retries: 10 }
+  redis:
+    image: redis:7-alpine
+    ports: ['6379:6379']
+    healthcheck: { test: ['CMD', 'redis-cli', 'ping'], interval: 5s, timeout: 3s, retries: 10 }
+  api:
+    build: { context: ., dockerfile: infrastructure/docker/api.Dockerfile }
+    depends_on: { postgres: { condition: service_healthy }, redis: { condition: service_healthy } }
+    environment: &apienv
+      NODE_ENV: development
+      DATABASE_URL: postgresql://medeasy:medeasy_dev@postgres:5432/medeasy_demo
+      REDIS_URL: redis://redis:6379
+      SESSION_SECRET: local-dev-only-session-secret-change-0123456789
+      ACTION_TOKEN_SECRET: local-dev-only-action-secret-change-0123456789
+      PAYMENT_WEBHOOK_SECRET: local-dev-only-webhook-secret
+      APPLICATION_URL: http://localhost:3000
+      WHATSAPP_PROVIDER: none
+      STORAGE_PROVIDER: local
+      LOCAL_STORAGE_DIR: /tmp/uploads
+      RX_MEDICINE_SALES_ENABLED: 'false'
+    ports: ['4000:4000']
+    # NODE_ENV=production inside the image is overridden above for local dev only.
+  migrate:
+    build: { context: ., dockerfile: infrastructure/docker/api.Dockerfile }
+    profiles: ['tools']
+    depends_on: { postgres: { condition: service_healthy } }
+    environment: *apienv
+    entrypoint: ['sh', '-c']
+    command: ['cd /repo/apps/api && corepack pnpm exec tsx src/database/seed.ts']
+    user: root
+  web:
+    build: { context: ., dockerfile: infrastructure/docker/web.Dockerfile }
+    depends_on: { api: { condition: service_healthy } }
+    environment: { API_URL: 'http://api:4000' }
+    ports: ['3000:3000']
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:3000/api/v1/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+volumes: { pgdata: {} }
