@@ -135,7 +135,8 @@ function loadEnvInner(src: NodeJS.ProcessEnv): EnvShape {
   if (prodLike) {
     if (!src.REDIS_URL)
       throw new Error('REDIS_URL must be explicitly configured in staging/production');
-    if (!e.REDIS_URL.startsWith('rediss://'))
+    const railwayPrivate = new URL(e.REDIS_URL).hostname.endsWith('.railway.internal');
+    if (!e.REDIS_URL.startsWith('rediss://') && !railwayPrivate)
       throw new Error('TLS-protected REDIS_URL is required in staging/production');
     if (e.DEV_LOGIN_ENABLED === 'true')
       throw new Error('DEV_LOGIN_ENABLED must be false in staging/production');
