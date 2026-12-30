@@ -4,10 +4,13 @@
 2. On your own computer run `node scripts/staging-demo-secrets.mjs`.
 3. On the Railway API service (staging environment) set:
    - `NODE_ENV=staging` (check it; production is refused)
+   - `FILE_UPLOADS_ENABLED=false` (unless a bucket and ClamAV are configured), `PAYMENT_PROVIDER=disabled`,
+     `DEV_LOGIN_ENABLED=false`
+   - `PORT=4000`
    - `ALLOW_STAGING_DEMO_SEED=isolated-synthetic-staging`
    - `STAGING_DEMO_PASSWORD` and `STAGING_DEMO_ADMIN_TOTP_SECRET` from step 2
 4. Railway service, Settings, Deploy, Pre-deploy command:
-   `sh -c "cd /repo/apps/api && node_modules/.bin/tsx src/database/seed-demo.ts"`
+   `pnpm --filter @med-easy/api db:demo:seed` (keep the existing `db:migrate` command)
 5. Deploy. The log should say `Demo dataset seeded and validated`.
 6. Remove the pre-deploy command and `ALLOW_STAGING_DEMO_SEED`, so later deploys do not reset demo data.
 

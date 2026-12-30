@@ -29,10 +29,11 @@ export class PrescriptionsService {
     private wa: WhatsappService,
   ) {
     this.storage = createStorageProvider(env);
-    this.scanner = createScanner(env.NODE_ENV, {
-      host: env.CLAMAV_HOST || undefined,
-      port: env.CLAMAV_PORT,
-    });
+    this.scanner = createScanner(
+      env.NODE_ENV,
+      { host: env.CLAMAV_HOST || undefined, port: env.CLAMAV_PORT },
+      env.FILE_UPLOADS_ENABLED !== 'false',
+    );
   }
 
   /** Quarantine -> validate signature/size -> scan -> private storage -> metadata + checksum. */

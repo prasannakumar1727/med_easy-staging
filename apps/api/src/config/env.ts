@@ -22,6 +22,8 @@ const schema = z.object({
   S3_ACCESS_KEY_ID: z.string().optional().default(''),
   S3_SECRET_ACCESS_KEY: z.string().optional().default(''),
   S3_FORCE_PATH_STYLE: z.enum(['true', 'false']).optional().default('true'),
+  // 'false' (never in production) switches every file upload off, so no scanner or bucket is needed.
+  FILE_UPLOADS_ENABLED: z.enum(['true', 'false']).default('true'),
   CLAMAV_HOST: z.string().optional().default(''),
   CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).optional().default(3310),
   PAYMENT_PROVIDER: z.enum(['mock', 'disabled']).default('mock'),
@@ -132,10 +134,16 @@ function loadEnvInner(src: NodeJS.ProcessEnv): EnvShape {
   if (e.EMAIL_PROVIDER === 'smtp' && (!e.SMTP_HOST || !e.SMTP_FROM)) {
     throw new Error('EMAIL_PROVIDER=smtp requires SMTP_HOST and SMTP_FROM');
   }
+  if (e.NODE_ENV === 'production' && e.FILE_UPLOADS_ENABLED === 'false')
+    throw new Error('FILE_UPLOADS_ENABLED=false is not supported in production');
+  const uploadsOff = e.NODE_ENV === 'staging' && e.FILE_UPLOADS_ENABLED === 'false';
+  // Railway's private network is already encrypted and is not reachable from the internet.
+  const privateRedis =
+    e.NODE_ENV === 'staging' && new URL(e.REDIS_URL).hostname.endsWith('.railway.internal');
   if (prodLike) {
     if (!src.REDIS_URL)
       throw new Error('REDIS_URL must be explicitly configured in staging/production');
-    if (!e.REDIS_URL.startsWith('rediss://'))
+    if (!e.REDIS_URL.startsWith('rediss://') && !privateRedis)
       throw new Error('TLS-protected REDIS_URL is required in staging/production');
     if (e.DEV_LOGIN_ENABLED === 'true')
       throw new Error('DEV_LOGIN_ENABLED must be false in staging/production');
@@ -143,11 +151,11 @@ function loadEnvInner(src: NodeJS.ProcessEnv): EnvShape {
       throw new Error('Mock payments are not allowed in staging/production');
     if (e.WHATSAPP_PROVIDER === 'mock')
       throw new Error('Mock WhatsApp provider is not allowed in staging/production');
-    if (e.STORAGE_PROVIDER === 'local')
+    if (e.STORAGE_PROVIDER === 'local' && !uploadsOff)
       throw new Error('Local storage adapter is not allowed in staging/production');
     if (e.WHATSAPP_PROVIDER === 'cloud_api')
       throw new Error('cloud_api WhatsApp provider is not implemented yet');
-    if (!e.CLAMAV_HOST)
+    if (!e.CLAMAV_HOST && !uploadsOff)
       throw new Error('A production malware scanner (CLAMAV_HOST) is required in staging/production');
   }
   return e;

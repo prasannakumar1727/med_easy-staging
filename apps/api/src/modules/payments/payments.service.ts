@@ -86,10 +86,11 @@ export class PaymentsService {
   ) {
     this.provider = createPaymentProvider(env);
     this.storage = createStorageProvider(env);
-    this.scanner = createScanner(env.NODE_ENV, {
-      host: env.CLAMAV_HOST || undefined,
-      port: env.CLAMAV_PORT,
-    });
+    this.scanner = createScanner(
+      env.NODE_ENV,
+      { host: env.CLAMAV_HOST || undefined, port: env.CLAMAV_PORT },
+      env.FILE_UPLOADS_ENABLED !== 'false',
+    );
   }
 
   private assertPaymentsEnabled() {

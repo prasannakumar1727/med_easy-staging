@@ -3,6 +3,7 @@ import { mkdir, readFile, rename, writeFile } from 'fs/promises';
 import net from 'net';
 import { dirname, join, resolve } from 'path';
 import type { Env } from '../../config/env';
+import { AppError } from '../../common/errors';
 
 /** Private storage boundary. Local storage is restricted to development and test. */
 export interface Storage {
@@ -183,6 +184,10 @@ export class S3Storage implements Storage {
   }
 }
 
+const uploadsDisabled = async (): Promise<never> => {
+  throw new AppError(503, 'UPLOADS_DISABLED', 'File uploads are disabled in this environment');
+};
+
 export function createStorageProvider(
   env: Pick<
     Env,
@@ -195,8 +200,11 @@ export function createStorageProvider(
     | 'S3_ACCESS_KEY_ID'
     | 'S3_SECRET_ACCESS_KEY'
     | 'S3_FORCE_PATH_STYLE'
+    | 'FILE_UPLOADS_ENABLED'
   >,
 ): Storage {
+  if (env.FILE_UPLOADS_ENABLED === 'false')
+    return { put: uploadsDisabled, get: uploadsDisabled, move: uploadsDisabled };
   if (env.STORAGE_PROVIDER === 's3') {
     if (!env.S3_BUCKET || !env.S3_ACCESS_KEY_ID || !env.S3_SECRET_ACCESS_KEY) {
       throw new Error(
@@ -289,7 +297,9 @@ export class ClamAvScanner implements Scanner {
 export function createScanner(
   nodeEnv: Env['NODE_ENV'],
   clamav?: { host?: string; port?: number },
+  uploadsEnabled = true,
 ): Scanner {
+  if (!uploadsEnabled) return { scan: uploadsDisabled };
   if (clamav?.host) {
     return new ClamAvScanner(clamav.host, clamav.port ?? 3310);
   }
