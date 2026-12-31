@@ -4,7 +4,7 @@ import { DEMO_DATASET, demoId, resolveDemoSeedTarget } from './demo-seed-data';
 /**
  * Synthetic records for the admin pages (payouts, settlements, onboarding, support,
  * notifications, reconciliation and activity), linked to the existing demo dataset.
- * Insert-only and safe to re-run. No provider is called and no money moves.
+ * Safe to re-run: it only adds rows and rewords its own tickets. No provider is called and no money moves.
  */
 export async function seedDemoOps(pool: Pool, env: NodeJS.ProcessEnv = process.env) {
   resolveDemoSeedTarget(env);
@@ -263,12 +263,13 @@ async function insertAll(client: PoolClient) {
   for (const [i, [number, category, subject, status, note]] of tickets.entries()) {
     const o = order(number);
     if (!o) continue;
-    await add('support_tickets', String(i + 1), {
+    const description = `Synthetic demo ticket: "${subject}". No real customer is involved.`;
+    const ticketId = await add('support_tickets', String(i + 1), {
       userId: o.customerId,
       orderId: o.id,
       category,
       subject,
-      description: `Synthetic demo ticket: ${subject.toLowerCase()}. No real customer is involved.`,
+      description,
       status,
       adminNotes: note,
       assignedToId: note ? admin : null,
@@ -276,6 +277,11 @@ async function insertAll(client: PoolClient) {
       createdAt: daysAgo(i + 1),
       updatedAt: daysAgo(1),
     });
+    // Corrects the wording on tickets written by an earlier run of this script.
+    await client.query(
+      'UPDATE support_tickets SET description=$2 WHERE id=$1 AND description<>$2',
+      [ticketId, description],
+    );
   }
   const notices = [
     [13, 'IN_APP', 'order.ready', 'Your demo order is ready for dispatch.', 'SENT', null],
