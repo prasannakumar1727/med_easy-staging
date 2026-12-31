@@ -12,6 +12,7 @@
     "db:migrate": "tsx src/database/migrate.ts",
     "db:seed": "tsx src/database/seed.ts",
     "db:demo:seed": "tsx src/database/seed-demo.ts",
+    "db:demo:ops": "tsx src/database/seed-demo-ops.ts",
     "db:demo:passwords": "tsx src/database/sync-demo-passwords.ts",
     "db:demo:validate": "tsx src/database/validate-demo.ts",
     "db:demo:reset": "tsx src/database/reset-demo.ts"

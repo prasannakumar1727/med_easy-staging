@@ -153,15 +153,18 @@ export class PilotService {
     );
   }
 
-  async listAdminTickets() {
+  async listAdminTickets(demoOnly = false) {
     return this.db.q(
       `SELECT t.id, t."orderId", t.category, t.subject, t.description, t.status,
               t."adminNotes", t."resolvedAt", t."createdAt", t."updatedAt",
               u."fullName" AS "customerName", u.email AS "customerEmail"
          FROM support_tickets t
          JOIN users u ON u.id=t."userId"
+        WHERE (NOT $1 OR EXISTS (SELECT 1 FROM demo_record_registry d
+                 WHERE d."entityType"='users' AND d."entityId"=t."userId"))
         ORDER BY CASE WHEN t.status='OPEN' THEN 0 WHEN t.status='IN_PROGRESS' THEN 1 ELSE 2 END, t."createdAt" DESC
         LIMIT 100`,
+      [demoOnly],
     );
   }
 
@@ -209,14 +212,17 @@ export class PilotService {
     );
   }
 
-  async listAdminNotifications() {
+  async listAdminNotifications(demoOnly = false) {
     return this.db.q(
       `SELECT n.id, n."orderId", n."userId", u.email, n.channel, n."eventKey",
               n.message, n.status, n.attempts, n."lastError", n."sentAt", n."createdAt"
          FROM order_notifications n
          LEFT JOIN users u ON u.id=n."userId"
+        WHERE (NOT $1 OR EXISTS (SELECT 1 FROM demo_record_registry d
+                 WHERE d."entityType"='users' AND d."entityId"=n."userId"))
         ORDER BY CASE WHEN n.status='FAILED' THEN 0 WHEN n.status='QUEUED' THEN 1 ELSE 2 END, n."createdAt" DESC
         LIMIT 100`,
+      [demoOnly],
     );
   }
 

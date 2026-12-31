@@ -62,8 +62,8 @@ export class PilotController {
 
   @Requires('audit.view')
   @Get('admin/support/tickets')
-  async adminTickets() {
-    return ok(await this.svc.listAdminTickets());
+  async adminTickets(@Me() me: Principal) {
+    return ok(await this.svc.listAdminTickets(me.readOnlyDemo === true));
   }
 
   @Requires('audit.view')
@@ -85,8 +85,8 @@ export class PilotController {
 
   @Requires('audit.view')
   @Get('admin/notifications')
-  async adminNotifications() {
-    return ok(await this.svc.listAdminNotifications());
+  async adminNotifications(@Me() me: Principal) {
+    return ok(await this.svc.listAdminNotifications(me.readOnlyDemo === true));
   }
 
   @Requires('audit.view')

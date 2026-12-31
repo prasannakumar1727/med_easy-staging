@@ -20,7 +20,9 @@ interface AdminTicket {
 
 export default function AdminSupportPage() {
   const me = useMe();
-  const isAdmin = Boolean(me?.roles.some((r) => r === 'PLATFORM_ADMIN' || r === 'COMPLIANCE_ADMIN'));
+  const isAdmin = Boolean(
+    me?.roles.some((r) => r === 'PLATFORM_ADMIN' || r === 'COMPLIANCE_ADMIN'),
+  );
   const s = useApi<AdminTicket[]>(isAdmin ? '/admin/support/tickets' : null);
 
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -59,8 +61,16 @@ export default function AdminSupportPage() {
         title="Customer Support Queue"
         description="Track, respond to, and resolve pilot user complaints and order exceptions."
       />
-      {err && <p role="alert" className="text-xs font-medium text-critical">{err}</p>}
-      {msg && <p role="status" className="text-xs font-semibold text-success">{msg}</p>}
+      {err && (
+        <p role="alert" className="text-xs font-medium text-critical">
+          {err}
+        </p>
+      )}
+      {msg && (
+        <p role="status" className="text-xs font-semibold text-success">
+          {msg}
+        </p>
+      )}
       <Async s={s} empty={(d) => d.length === 0} emptyTitle="No support tickets submitted yet">
         {(tickets) => (
           <div className="space-y-3">
@@ -69,35 +79,44 @@ export default function AdminSupportPage() {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <p className="text-xs font-mono text-inksoft">
-                      #{t.id.slice(0, 8).toUpperCase()} · {t.category} · {t.customerName} ({t.customerEmail})
+                      #{t.id.slice(0, 8).toUpperCase()} · {t.category} · {t.customerName} (
+                      {t.customerEmail})
                     </p>
                     <h2 className="font-title text-sm font-bold text-ink">{t.subject}</h2>
                   </div>
                   <StatusBadge status={t.status} />
                 </div>
                 <p className="text-xs text-inksoft">{t.description}</p>
-                <div className="flex flex-wrap items-end gap-2 border-t border-border/60 pt-3">
-                  <select
-                    value={statuses[t.id] ?? t.status}
-                    onChange={(e) => setStatuses((c) => ({ ...c, [t.id]: e.target.value }))}
-                    className="min-h-9 rounded border border-border bg-white px-2 text-xs"
-                  >
-                    <option value="OPEN">OPEN</option>
-                    <option value="IN_PROGRESS">IN_PROGRESS</option>
-                    <option value="RESOLVED">RESOLVED</option>
-                    <option value="CLOSED">CLOSED</option>
-                  </select>
-                  <input
-                    type="text"
-                    placeholder="Admin resolution note"
-                    value={notes[t.id] ?? t.adminNotes ?? ''}
-                    onChange={(e) => setNotes((c) => ({ ...c, [t.id]: e.target.value }))}
-                    className="min-h-9 flex-1 rounded border border-border px-3 text-xs"
-                  />
-                  <Button disabled={busy === t.id} onClick={() => void update(t)}>
-                    {busy === t.id ? 'Saving…' : 'Save update'}
-                  </Button>
-                </div>
+                {me?.readOnly ? (
+                  t.adminNotes && (
+                    <p className="border-t border-border/60 pt-3 text-xs text-ink">
+                      Admin note: {t.adminNotes}
+                    </p>
+                  )
+                ) : (
+                  <div className="flex flex-wrap items-end gap-2 border-t border-border/60 pt-3">
+                    <select
+                      value={statuses[t.id] ?? t.status}
+                      onChange={(e) => setStatuses((c) => ({ ...c, [t.id]: e.target.value }))}
+                      className="min-h-9 rounded border border-border bg-white px-2 text-xs"
+                    >
+                      <option value="OPEN">OPEN</option>
+                      <option value="IN_PROGRESS">IN_PROGRESS</option>
+                      <option value="RESOLVED">RESOLVED</option>
+                      <option value="CLOSED">CLOSED</option>
+                    </select>
+                    <input
+                      type="text"
+                      placeholder="Admin resolution note"
+                      value={notes[t.id] ?? t.adminNotes ?? ''}
+                      onChange={(e) => setNotes((c) => ({ ...c, [t.id]: e.target.value }))}
+                      className="min-h-9 flex-1 rounded border border-border px-3 text-xs"
+                    />
+                    <Button disabled={busy === t.id} onClick={() => void update(t)}>
+                      {busy === t.id ? 'Saving…' : 'Save update'}
+                    </Button>
+                  </div>
+                )}
                 <p className="text-[11px] text-muted-foreground">{formatDateTime(t.createdAt)}</p>
               </Card>
             ))}

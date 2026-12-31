@@ -21,7 +21,10 @@ const ALLOWED = new Set([
   'GET /api/v1/admin/pharmacies/pending',
   'GET /api/v1/admin/audit',
   'GET /api/v1/admin/security-events',
-  // Both lists are narrowed to synthetic demo records for this account.
+  // These lists are narrowed to synthetic demo records for this account.
+  'GET /api/v1/admin/support/tickets',
+  'GET /api/v1/admin/notifications',
+  'GET /api/v1/admin/reconciliation/summary',
   'GET /api/v1/admin/settlements',
   'GET /api/v1/admin/onboarding',
 ]);

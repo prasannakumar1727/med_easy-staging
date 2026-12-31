@@ -53,7 +53,9 @@ interface AdminNotif {
 
 export default function AdminReconciliationPage() {
   const me = useMe();
-  const isAdmin = Boolean(me?.roles.some((r) => r === 'PLATFORM_ADMIN' || r === 'COMPLIANCE_ADMIN'));
+  const isAdmin = Boolean(
+    me?.roles.some((r) => r === 'PLATFORM_ADMIN' || r === 'COMPLIANCE_ADMIN'),
+  );
   const recon = useApi<ReconResponse>(isAdmin ? '/admin/reconciliation/summary' : null);
   const notifs = useApi<AdminNotif[]>(isAdmin ? '/admin/notifications' : null);
 
@@ -124,23 +126,42 @@ export default function AdminReconciliationPage() {
         description="Reconcile UPI/COD collections, refunds, settlements, stale orders, and notification retries."
         action={
           <div className="flex flex-wrap gap-2">
-            <a
-              href="/api/v1/admin/reports/orders.csv"
-              className="inline-flex min-h-9 items-center rounded border border-primary bg-white px-3 text-xs font-semibold text-primary hover:bg-mist"
-            >
-              Export Orders CSV
-            </a>
-            me?.readOnly ? undefined : (
-            <Button variant="ghost" disabled={busy === 'expire'} onClick={() => void runExpire()}>
-              {busy === 'expire' ? 'Checking…' : 'Expire Stale Orders'}
-            </Button>
-          )
+            {me?.readOnly ? (
+              <span className="text-xs text-inksoft">Read-only demo: actions are disabled</span>
+            ) : (
+              <>
+                <a
+                  href="/api/v1/admin/reports/orders.csv"
+                  className="inline-flex min-h-9 items-center rounded border border-primary bg-white px-3 text-xs font-semibold text-primary hover:bg-mist"
+                >
+                  Export Orders CSV
+                </a>
+                <Button
+                  variant="ghost"
+                  disabled={busy === 'expire'}
+                  onClick={() => void runExpire()}
+                >
+                  {busy === 'expire' ? 'Checking…' : 'Expire Stale Orders'}
+                </Button>
+              </>
+            )}
           </div>
         }
       />
 
-      {err && <p role="alert" className="text-xs font-medium text-critical">{err}</p>}
-      {msg && <p role="status" className="rounded bg-successbg px-3 py-2 text-xs font-semibold text-success">{msg}</p>}
+      {err && (
+        <p role="alert" className="text-xs font-medium text-critical">
+          {err}
+        </p>
+      )}
+      {msg && (
+        <p
+          role="status"
+          className="rounded bg-successbg px-3 py-2 text-xs font-semibold text-success"
+        >
+          {msg}
+        </p>
+      )}
 
       <Async s={recon}>
         {(d) => (
@@ -149,14 +170,19 @@ export default function AdminReconciliationPage() {
               <MetricCard label="UPI Captured" value={rupees(d.summary.upiCapturedPaise)} accent />
               <MetricCard label="COD Collected" value={rupees(d.summary.codCollectedPaise)} />
               <MetricCard label="COD Pending" value={rupees(d.summary.codPendingPaise)} />
-              <MetricCard label="Refunds Processed" value={rupees(d.summary.refundsProcessedPaise)} />
+              <MetricCard
+                label="Refunds Processed"
+                value={rupees(d.summary.refundsProcessedPaise)}
+              />
               <MetricCard label="Pharmacy Payable" value={rupees(d.summary.pharmacyPayablePaise)} />
               <MetricCard label="Pharmacy Settled" value={rupees(d.summary.pharmacySettledPaise)} />
               <MetricCard label="Rider Payable" value={rupees(d.summary.deliveryPayablePaise)} />
               <MetricCard
                 label="Ledger Discrepancies"
                 value={d.summary.discrepancyCount}
-                detail={d.summary.discrepancyCount === 0 ? 'All PAID orders reconciled' : 'Action needed'}
+                detail={
+                  d.summary.discrepancyCount === 0 ? 'All PAID orders reconciled' : 'Action needed'
+                }
               />
             </div>
 
@@ -164,7 +190,10 @@ export default function AdminReconciliationPage() {
               <div className="text-xs text-inksoft">
                 Snapshot date: <strong className="text-ink">{d.reportDate}</strong>
               </div>
-              <Button disabled={busy === 'close'} onClick={() => void closeDay(d.reportDate)}>
+              <Button
+                disabled={me?.readOnly || busy === 'close'}
+                onClick={() => void closeDay(d.reportDate)}
+              >
                 {busy === 'close' ? 'Saving…' : 'Record Daily Reconciliation'}
               </Button>
             </Card>
@@ -188,10 +217,18 @@ export default function AdminReconciliationPage() {
                     <tbody>
                       {d.runs.map((r) => (
                         <tr key={r.id} className="border-b border-border/50 last:border-0">
-                          <td className="py-2 font-mono font-semibold">{String(r.reportDate).slice(0, 10)}</td>
-                          <td className="py-2 text-right tabular-nums">{rupees(r.upiCapturedPaise)}</td>
-                          <td className="py-2 text-right tabular-nums">{rupees(r.codCollectedPaise)}</td>
-                          <td className="py-2 text-right tabular-nums">{rupees(r.refundsProcessedPaise)}</td>
+                          <td className="py-2 font-mono font-semibold">
+                            {String(r.reportDate).slice(0, 10)}
+                          </td>
+                          <td className="py-2 text-right tabular-nums">
+                            {rupees(r.upiCapturedPaise)}
+                          </td>
+                          <td className="py-2 text-right tabular-nums">
+                            {rupees(r.codCollectedPaise)}
+                          </td>
+                          <td className="py-2 text-right tabular-nums">
+                            {rupees(r.refundsProcessedPaise)}
+                          </td>
                           <td className="py-2 text-right tabular-nums">{r.discrepancyCount}</td>
                         </tr>
                       ))}
@@ -223,16 +260,19 @@ export default function AdminReconciliationPage() {
                   </div>
                   <div className="flex items-center gap-2">
                     <StatusBadge status={n.status} />
-                    {(n.status === 'FAILED' || n.status === 'QUEUED' || n.status === 'SKIPPED') && (
-                      <Button
-                        variant="ghost"
-                        disabled={busy === n.id}
-                        className="min-h-7 px-2 py-1 text-[11px]"
-                        onClick={() => void retryNotif(n.id)}
-                      >
-                        Retry
-                      </Button>
-                    )}
+                    {!me?.readOnly &&
+                      (n.status === 'FAILED' ||
+                        n.status === 'QUEUED' ||
+                        n.status === 'SKIPPED') && (
+                        <Button
+                          variant="ghost"
+                          disabled={busy === n.id}
+                          className="min-h-7 px-2 py-1 text-[11px]"
+                          onClick={() => void retryNotif(n.id)}
+                        >
+                          Retry
+                        </Button>
+                      )}
                   </div>
                 </li>
               ))}

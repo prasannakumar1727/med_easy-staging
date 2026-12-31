@@ -163,8 +163,7 @@ export default function AdminSettlementsPage() {
           {readOnly && (
             <Notice>
               Read-only demo: you can view synthetic demo records. Verifying UPI accounts and
-              recording payouts need a full administrator account. An empty list means no demo
-              record of that kind exists yet.
+              recording payouts need a full administrator account. No real money is moved.
             </Notice>
           )}
           {err && <p role="alert" className="rounded border border-[#f0c7c5] bg-criticalbg p-3 text-xs font-medium text-critical">{err}</p>}

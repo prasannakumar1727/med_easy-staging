@@ -16,6 +16,8 @@ describe('staging demo access', () => {
     expect(demoAdminMayCall('GET', '/api/v1/admin/settlements')).toBe(true);
     expect(demoAdminMayCall('GET', '/api/v1/admin/onboarding')).toBe(true);
     expect(demoAdminMayCall('POST', '/api/v1/admin/settlements/pharmacy/x/settle')).toBe(false);
-    expect(demoAdminMayCall('GET', '/api/v1/admin/notifications')).toBe(false);
+    expect(demoAdminMayCall('GET', '/api/v1/admin/notifications')).toBe(true);
+    expect(demoAdminMayCall('POST', '/api/v1/admin/notifications/x/retry')).toBe(false);
+    expect(demoAdminMayCall('GET', '/api/v1/admin/reports/orders.csv')).toBe(false);
   });
 });
