@@ -30,10 +30,19 @@ import { PrescriptionsService } from './prescriptions/prescriptions.service';
 import { RefillsService, adjustSchema, createPlanSchema } from './refills/refills.service';
 
 const ok = <T>(data: T) => ({ data });
+const cartItemSchema = z.object({ listingId: uuid, quantity: z.number().int().min(1).max(20) });
+const guestCartSchema = z.object({ items: z.array(cartItemSchema).max(30) });
 const demoCatalogueName = (column: 'name' | 'genericName') =>
   `CASE WHEN demo_catalogue."entityId" IS NULL THEN m."${column}" ELSE CASE demo_catalogue."fixtureKey" ${DEMO_MEDICINES.map(
     (medicine) => `WHEN '${medicine.key}' THEN '${medicine[column].replace(/'/g, "''")}'`,
   ).join(' ')} ELSE m."${column}" END END`;
+const demoKeysMatching = (term: string) => {
+  const t = term.toLowerCase();
+  if (!t) return [];
+  return DEMO_MEDICINES.filter((m) => `${m.name}\n${m.genericName}`.toLowerCase().includes(t)).map(
+    (m) => m.key,
+  );
+};
 const demoMedicineName = demoCatalogueName('name');
 const demoMedicineGenericName = demoCatalogueName('genericName');
 
@@ -91,6 +100,14 @@ export class CatalogueController {
       }),
       q,
     );
+    const term = rest.q.replace(/[%_\\]/g, '').trim();
+    const offset = (page - 1) * pageSize;
+    // $1 pattern, $2 PIN, $3 category, $4 page size, $5 offset, $6 matching demo fixtures.
+    const matches = `m.active AND ($3::uuid IS NULL OR m."categoryId"=$3) AND (
+        $1 = '%%' OR m.name ILIKE $1 OR m."genericName" ILIKE $1
+        OR m.id IN (SELECT "entityId" FROM demo_record_registry
+                     WHERE dataset='medeasy-demo-v1' AND "entityType"='medicines'
+                       AND "fixtureKey"=ANY($6::text[])))`;
     const rows = await this.db.q(
       `WITH market AS (
          SELECT l."medicineId",
@@ -105,38 +122,75 @@ export class CatalogueController {
               WHERE b."listingId"=l.id AND NOT b.recalled AND b."expiryDate">current_date
            ) stock
           WHERE l.active AND p."verificationStatus"='VERIFIED'
-            AND ($2::text IS NULL OR p.pincode=$2)
+            AND ($2::text IS NULL OR p.pincode=$2 OR $2=ANY(p."servicePincodes"))
           GROUP BY l."medicineId"
+       ), hits AS (
+         SELECT m.id, m.name, market."availablePharmacyCount" AS available
+           FROM market JOIN medicines m ON m.id=market."medicineId"
+          WHERE ${matches}
+         UNION ALL
+         (SELECT m.id, m.name, 0 FROM medicines m
+           WHERE ${matches} AND NOT EXISTS (SELECT 1 FROM market WHERE market."medicineId"=m.id)
+           ORDER BY m.name LIMIT $4::int + $5::int)
+       ), paged AS (
+         SELECT id, available, name FROM hits ORDER BY available DESC, name, id LIMIT $4 OFFSET $5
        )
        SELECT m.id, ${demoMedicineName} AS name,
               ${demoMedicineGenericName} AS "genericName",
-              m."packSize", m."requiresRx", m."isChronicEligible",
+              m.manufacturer, m."packSize", m."requiresRx", m."isChronicEligible",
+              (m.source IS NOT NULL AND m."requiresRx") AS "rxUnverified",
+              m."referencePricePaise"::text, m."imagePath",
               c.id AS "categoryId", c.name AS "categoryName",
               market."fromPricePaise", COALESCE(market."pharmacyCount",0)::int AS "pharmacyCount",
               COALESCE(market."availablePharmacyCount",0)::int AS "availablePharmacyCount"
-         FROM medicines m
+         FROM paged
+         JOIN medicines m ON m.id=paged.id
          LEFT JOIN medicine_categories c ON c.id=m."categoryId"
          LEFT JOIN demo_record_registry demo_catalogue
            ON demo_catalogue.dataset='medeasy-demo-v1'
           AND demo_catalogue."entityType"='medicines'
           AND demo_catalogue."entityId"=m.id
          LEFT JOIN market ON market."medicineId"=m.id
-        WHERE m.active AND (
-                ${demoMedicineName} ILIKE $1 OR ${demoMedicineGenericName} ILIKE $1
-                OR m.name ILIKE $1 OR m."genericName" ILIKE $1
-              )
-          AND ($3::uuid IS NULL OR m."categoryId"=$3)
-        ORDER BY COALESCE(market."availablePharmacyCount",0) DESC, m.name
-        LIMIT $4 OFFSET $5`,
+        ORDER BY paged.available DESC, paged.name, paged.id`,
       [
-        `%${rest.q.replace(/[%_\\]/g, '')}%`,
+        `%${term}%`,
         rest.pincode ?? null,
         rest.categoryId ?? null,
         pageSize,
-        (page - 1) * pageSize,
+        offset,
+        demoKeysMatching(term),
       ],
     );
     return ok({ items: rows, page, pageSize });
+  }
+  /** Prices a guest's browser-held cart from live listings. Stores nothing. */
+  @Public()
+  @Post('guest-cart')
+  @HttpCode(200)
+  async guestCart(@Body() b: unknown) {
+    const { items } = parse(guestCartSchema, b);
+    const rows = await this.db.q(
+      `SELECT l.id AS "listingId",w.quantity,${demoMedicineName} AS name,m."requiresRx",
+              p.name AS pharmacy,p."verificationStatus",l."pricePaise"::text,l."mrpPaise"::text,
+              stock.available,
+              (stock.available >= w.quantity) AS "availableForSale"
+         FROM unnest($1::uuid[],$2::int[]) WITH ORDINALITY AS w(id,quantity,position)
+         JOIN pharmacy_listings l ON l.id=w.id AND l.active
+         JOIN pharmacies p ON p.id=l."pharmacyId" AND p."verificationStatus"='VERIFIED'
+         JOIN medicines m ON m.id=l."medicineId" AND m.active
+         LEFT JOIN demo_record_registry demo_catalogue
+           ON demo_catalogue.dataset='medeasy-demo-v1'
+          AND demo_catalogue."entityType"='medicines'
+          AND demo_catalogue."entityId"=m.id
+         CROSS JOIN LATERAL (
+           SELECT COALESCE(sum(b."quantityOnHand"-b."quantityReserved"),0)::int AS available
+             FROM inventory_batches b
+            WHERE b."listingId"=l.id AND NOT b.recalled AND b."expiryDate">current_date
+         ) stock
+        ORDER BY w.position`,
+      [items.map((i) => i.listingId), items.map((i) => i.quantity)],
+    );
+    return ok({ items: rows });
   }
   @Public()
   @Get('medicines/:id')
@@ -144,6 +198,9 @@ export class CatalogueController {
     const m = await this.db.one(
       `SELECT m.id,${demoMedicineName} AS name,${demoMedicineGenericName} AS "genericName",
               m.manufacturer,m."packSize",m."requiresRx",m."isChronicEligible",
+              (m.source IS NOT NULL AND m."requiresRx") AS "rxUnverified",
+              m."referencePricePaise"::text,m."imagePath",m."imageAttribution",
+              m."imageLicense",m."imageSourceUrl",
               c.name AS "categoryName"
          FROM medicines m
          LEFT JOIN medicine_categories c ON c.id=m."categoryId"
@@ -258,11 +315,38 @@ export class CartController {
   @Requires('order.create')
   @Put('items')
   async setItem(@Me() me: Principal, @Body() b: unknown) {
-    const input = parse(
-      z.object({ listingId: uuid, quantity: z.number().int().min(1).max(20) }),
-      b,
-    );
+    const input = parse(cartItemSchema, b);
     const cartId = await this.ensureCart(me.userId);
+    await this.addToCart(cartId, input);
+    return ok({ saved: true });
+  }
+
+  /** Moves a guest cart into the account. The saved cart wins on conflicts; nothing is removed. */
+  @Requires('order.create')
+  @Post('merge')
+  @HttpCode(200)
+  async merge(@Me() me: Principal, @Body() b: unknown) {
+    const { items } = parse(guestCartSchema, b);
+    const cartId = await this.ensureCart(me.userId);
+    const skipped: { listingId: string; reason: string }[] = [];
+    let merged = 0;
+    for (const item of items) {
+      try {
+        await this.addToCart(cartId, item, true);
+        merged++;
+      } catch (error) {
+        if (!(error instanceof AppError)) throw error;
+        skipped.push({ listingId: item.listingId, reason: error.code });
+      }
+    }
+    return ok({ merged, skipped });
+  }
+
+  private async addToCart(
+    cartId: string,
+    input: z.infer<typeof cartItemSchema>,
+    keepLarger = false,
+  ) {
     await this.db.tx(async (c) => {
       await c.query(`SELECT id FROM customer_carts WHERE id=$1 FOR UPDATE`, [cartId]);
       const listing = (
@@ -303,12 +387,13 @@ export class CartController {
         `INSERT INTO customer_cart_items ("cartId","listingId",quantity)
          VALUES ($1,$2,$3)
          ON CONFLICT ("cartId","listingId")
-         DO UPDATE SET quantity=EXCLUDED.quantity,"updatedAt"=now()`,
-        [cartId, input.listingId, input.quantity],
+         DO UPDATE SET quantity=CASE WHEN $4::boolean
+                          THEN GREATEST(customer_cart_items.quantity, EXCLUDED.quantity)
+                          ELSE EXCLUDED.quantity END, "updatedAt"=now()`,
+        [cartId, input.listingId, input.quantity, keepLarger],
       );
       await c.query(`UPDATE customer_carts SET "updatedAt"=now() WHERE id=$1`, [cartId]);
     });
-    return ok({ saved: true });
   }
 
   @Requires('order.create')
@@ -1085,11 +1170,11 @@ export class PharmacyController {
             AND demo_catalogue."entityType"='medicines'
             AND demo_catalogue."entityId"=m.id
           WHERE m.active AND (
-            ${demoMedicineName} ILIKE $1 OR ${demoMedicineGenericName} ILIKE $1
-            OR m.name ILIKE $1 OR m."genericName" ILIKE $1
+            $1 = '%%' OR m.name ILIKE $1 OR m."genericName" ILIKE $1
+            OR demo_catalogue."fixtureKey"=ANY($2::text[])
           )
-          ORDER BY name LIMIT 50`,
-        [`%${term.replace(/[%_\\]/g, '')}%`],
+          ORDER BY (demo_catalogue."entityId" IS NULL), m.name LIMIT 50`,
+        [`%${term.replace(/[%_\\]/g, '')}%`, demoKeysMatching(term)],
       ),
     );
   }

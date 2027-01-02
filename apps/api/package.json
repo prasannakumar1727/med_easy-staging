@@ -15,7 +15,9 @@
     "db:demo:ops": "tsx src/database/seed-demo-ops.ts",
     "db:demo:passwords": "tsx src/database/sync-demo-passwords.ts",
     "db:demo:validate": "tsx src/database/validate-demo.ts",
-    "db:demo:reset": "tsx src/database/reset-demo.ts"
+    "db:demo:reset": "tsx src/database/reset-demo.ts",
+    "db:catalogue:import": "tsx src/database/import-catalogue.ts",
+    "db:catalogue:images": "tsx src/database/attach-medicine-images.ts"
   },
   "dependencies": {
     "@med-easy/shared": "workspace:*",

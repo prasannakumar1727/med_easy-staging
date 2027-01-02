@@ -16,6 +16,7 @@ import {
   SquareCheckIcon,
 } from '@/components/icons/MedIcons';
 import { ErrorBanner, StatusPill } from '@/components/common/MedUi';
+import { setGuestItem } from '@/lib/guestCart';
 
 interface Listing {
   listingId: string;
@@ -36,6 +37,12 @@ interface MedicineDetail {
   categoryName: string | null;
   requiresRx: boolean;
   isChronicEligible: boolean;
+  rxUnverified: boolean;
+  referencePricePaise: string | null;
+  imagePath: string | null;
+  imageAttribution: string | null;
+  imageLicense: string | null;
+  imageSourceUrl: string | null;
   listings: Listing[];
 }
 
@@ -70,8 +77,13 @@ export default function MedicineDetailPage() {
   const handleAdd = async (listing: Listing, quantity: number) => {
     setErr(null);
     setAddedMsg('');
-    if (!isCustomer) {
-      router.push('/login');
+    if (!me) {
+      try {
+        setGuestItem({ listingId: listing.listingId, quantity, pharmacy: listing.pharmacy });
+        router.push('/cart');
+      } catch (cause) {
+        setErr(cause instanceof Error ? cause.message : 'Unable to add this item to cart.');
+      }
       return;
     }
     setSaving(true);
@@ -114,6 +126,14 @@ export default function MedicineDetailPage() {
               {m ? `${categoryLabel} / ${m.name}` : 'Medicine Details'}
             </div>
 
+            {me === null && (
+              <Link
+                href={`/login?next=/medicine/${id}`}
+                className="ml-auto shrink-0 text-xs font-semibold text-primary underline"
+              >
+                Sign in
+              </Link>
+            )}
             <Link
               href="/cart"
               aria-label={`View cart with ${cart.count} items`}
@@ -147,15 +167,22 @@ export default function MedicineDetailPage() {
           ) : m ? (
             <div className="mt-4 flex gap-4">
               <div className="flex h-[104px] w-[92px] shrink-0 flex-col items-center justify-center rounded-lg border border-border bg-mist px-1 text-center text-primary md:h-32 md:w-28">
-                <CapsuleIcon size={34} />
-                <div className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-inksoft">
-                  {m.packSize ? m.packSize.split(' ')[0] : 'TAB'}
-                </div>
+                {m.imagePath ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={m.imagePath} alt={m.name} className="max-h-full w-full object-contain" />
+                ) : (
+                  <>
+                    <CapsuleIcon size={34} />
+                    <div className="mt-1 text-[11px] text-inksoft">No verified photo</div>
+                  </>
+                )}
               </div>
 
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  {m.requiresRx ? (
+                  {m.rxUnverified ? (
+                    <StatusPill tone="rx" label="Prescription status not verified" />
+                  ) : m.requiresRx ? (
                     <StatusPill tone="rx" label="Rx required" />
                   ) : (
                     <StatusPill tone="info" label="OTC" />
@@ -196,9 +223,17 @@ export default function MedicineDetailPage() {
                     </div>
                   </>
                 ) : (
-                  <p className="mt-2 text-xs font-semibold text-critical">
-                    No verified pharmacy listings currently available
-                  </p>
+                  <>
+                    <p className="mt-2 text-xs font-semibold text-critical">
+                      No verified pharmacy sells this yet
+                    </p>
+                    {m.referencePricePaise && (
+                      <p className="mt-1 text-xs text-inksoft">
+                        Catalogue list price {rupees(m.referencePricePaise)}. This is reference
+                        information, not a selling price.
+                      </p>
+                    )}
+                  </>
                 )}
               </div>
             </div>
@@ -208,7 +243,7 @@ export default function MedicineDetailPage() {
         {m && (
           <>
             {/* Pine Rx Verification Banner */}
-            {m.requiresRx && (
+            {m.requiresRx && !m.rxUnverified && (
               <div className="flex items-center gap-2.5 bg-pine px-5 py-3 text-white">
                 <RxBoxIcon size={18} className="shrink-0" />
                 <div className="text-xs leading-snug">
@@ -253,7 +288,7 @@ export default function MedicineDetailPage() {
                     </span>
                     <span>
                       <span className="font-semibold">Manufacturer: </span>
-                      {m.manufacturer || 'Verified pharmaceutical manufacturer'}
+                      {m.manufacturer || 'Not listed'}
                     </span>
                   </div>
                   <div className="flex gap-2">
@@ -268,8 +303,18 @@ export default function MedicineDetailPage() {
                 </div>
 
                 <div className="mt-3 border-t border-border pt-2 text-[11px] text-muted-foreground">
-                  Batch tracked on bill · Store below 25°C · This information is not medical advice.
+                  Batch tracked on bill · Store as directed on the pack · This information is not
+                  medical advice.
                 </div>
+                {m.imagePath && m.imageSourceUrl && (
+                  <div className="mt-1 text-[11px] text-muted-foreground">
+                    Photo:{' '}
+                    <a href={m.imageSourceUrl} rel="noreferrer" target="_blank" className="underline">
+                      {m.imageAttribution}
+                    </a>{' '}
+                    ({m.imageLicense})
+                  </div>
+                )}
               </div>
 
               {/* Substitutes & Multi-pharmacy Comparison */}
@@ -374,7 +419,7 @@ export default function MedicineDetailPage() {
                   >
                     Checking account…
                   </button>
-                ) : isCustomer ? (
+                ) : isCustomer || !me ? (
                   <button
                     type="button"
                     disabled={saving || activeListing.available <= 0}
@@ -395,7 +440,7 @@ export default function MedicineDetailPage() {
                     href="/login"
                     className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-primary py-3 text-sm font-semibold text-white transition-colors hover:bg-pine md:max-w-sm"
                   >
-                    {me ? 'Switch to Customer Account' : 'Sign in to add to cart'}
+                    Switch to Customer Account
                   </Link>
                 )}
               </div>

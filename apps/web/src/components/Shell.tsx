@@ -22,6 +22,7 @@ import {
   SignOutIcon,
   WhatsAppChatIcon,
 } from '@/components/icons/MedIcons';
+import { AuthButtons } from '@/components/AuthButtons';
 
 type NavItem = { href: string; label: string; icon: string };
 
@@ -319,7 +320,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 <span className="block text-[11px] text-white/75">Pharmacy, minus the wait</span>
               </span>
             </Link>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center justify-end gap-2">
               <Link
                 href="/onboarding/pharmacy"
                 className="hidden rounded border border-white/25 bg-white/10 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-white/20 sm:inline-block"
@@ -344,6 +345,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               >
                 Store
               </Link>
+              <AuthButtons />
             </div>
           </div>
         </header>
@@ -403,7 +405,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                     32 min
                   </span>
                 </div>
-                <p className="truncate text-[11px] text-white/75">Pharmacy, minus the wait</p>
+                <p className="hidden truncate text-[11px] text-white/75 sm:block">Pharmacy, minus the wait</p>
               </div>
             </div>
 
@@ -463,13 +465,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                   </span>
                 )}
               </Link>
-              <Link
-                href={me ? '/account' : '/login'}
-                aria-label="Profile"
-                className="flex h-8 w-8 items-center justify-center rounded bg-white text-ink hover:bg-mist"
-              >
-                <AccountNavIcon size={16} />
-              </Link>
+              <AuthButtons />
             </nav>
 
             <div className="flex items-center gap-2 md:hidden">
@@ -485,13 +481,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                   </span>
                 )}
               </Link>
-              <Link
-                href={me ? '/account' : '/login'}
-                aria-label="Profile"
-                className="flex h-8 w-8 items-center justify-center rounded bg-white text-ink"
-              >
-                <AccountNavIcon size={16} />
-              </Link>
+              <AuthButtons />
             </div>
           </div>
         </header>

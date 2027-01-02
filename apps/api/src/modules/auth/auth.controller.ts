@@ -24,7 +24,10 @@ export class AuthController {
       maxAge: this.env.SESSION_TTL_HOURS * 3600_000,
     });
   }
-  @Public() @Post('register') async register(@Body() b: unknown) {
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('register')
+  async register(@Body() b: unknown) {
     return { data: await this.svc.register(parse(registerSchema, b)) };
   }
 

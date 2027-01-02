@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, CartLine, clearCsrf, Me, setCsrf } from './api';
+import { mergeGuestCart, readGuestCart } from './guestCart';
 
 const AUTH_CHANGED_EVENT = 'medeasy:auth-changed';
 const CART_CHANGED_EVENT = 'medeasy:cart-changed';
@@ -85,10 +86,13 @@ export function useCartSummary(enabled: boolean) {
   const [lines, setLines] = useState<CartLine[]>([]);
   const load = useCallback(() => {
     if (!enabled) {
-      setLines([]);
+      // Visitors see the count from the cart held in this browser.
+      setLines(readGuestCart() as unknown as CartLine[]);
       return;
     }
-    api<{ items: CartLine[] }>('/cart')
+    mergeGuestCart()
+      .catch(() => 0)
+      .then(() => api<{ items: CartLine[] }>('/cart'))
       .then((d) => setLines(d.items ?? []))
       .catch(() => setLines([]));
   }, [enabled]);

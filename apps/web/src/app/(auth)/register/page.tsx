@@ -1,11 +1,14 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@/lib/zodResolver';
 import { z } from 'zod';
-import { api } from '@/lib/api';
+import { api, setCsrf } from '@/lib/api';
+import { notifyAuthChanged } from '@/lib/hooks';
+import { GoogleButton } from '@/components/GoogleButton';
+import { returnTo } from '@/lib/returnTo';
 import { ErrorBanner } from '@/components/common/MedUi';
 import { Button, Card, Field, Notice } from '@/components/ui';
 
@@ -21,16 +24,32 @@ export default function RegisterPage() {
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
   const [err, setErr] = useState('');
   const router = useRouter();
+  const [next, setNext] = useState('');
+  const consented = Boolean(watch('acceptPrivacyNotice'));
+
+  useEffect(() => {
+    setNext(returnTo());
+    if (new URLSearchParams(window.location.search).get('oauth') === 'consent')
+      setErr('Tick the privacy acknowledgement below, then continue with Google again.');
+  }, []);
 
   const onSubmit = async (v: FormValues) => {
     setErr('');
     try {
       await api('/auth/register', { method: 'POST', body: v });
-      router.push(`/login?email=${encodeURIComponent(v.email)}`);
+      const session = await api<{ csrfToken: string }>('/auth/login', {
+        method: 'POST',
+        body: { email: v.email, password: v.password },
+      });
+      setCsrf(session.csrfToken);
+      notifyAuthChanged();
+      router.push(returnTo() || '/account');
+      router.refresh();
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Unable to create account.');
     }
@@ -45,7 +64,7 @@ export default function RegisterPage() {
         </p>
       </div>
 
-      <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
+      <form method="post" className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
         <Field
           label="Full name"
           placeholder="Your full name"
@@ -94,6 +113,14 @@ export default function RegisterPage() {
           {isSubmitting ? 'Creating account…' : 'Create account'}
         </Button>
       </form>
+
+      {consented ? (
+        <GoogleButton next={next || '/account'} consent />
+      ) : (
+        <p className="text-center text-xs text-inksoft">
+          Tick the privacy acknowledgement to sign up with Google.
+        </p>
+      )}
 
       <Notice>
         Development only: use synthetic details. The privacy notice is a draft pending legal review.

@@ -10,6 +10,15 @@ import { notifyAuthChanged } from '@/lib/hooks';
 import { MedEasyMark, ShieldCheckIcon } from '@/components/icons/MedIcons';
 import { ErrorBanner, getRoleHomeRoute } from '@/components/common/MedUi';
 import { Button, Card, Field } from '@/components/ui';
+import { GoogleButton } from '@/components/GoogleButton';
+import { returnTo } from '@/lib/returnTo';
+
+const GOOGLE_MESSAGES: Record<string, string> = {
+  password_first:
+    'An account with that email already exists. Sign in with your password, then link Google from your account page.',
+  not_customer: 'Google sign-in is for customer accounts only. Use your email and password.',
+  failed: 'Google sign-in did not complete. Try again or use your email and password.',
+};
 
 const schema = z.object({
   email: z.string().email('Enter a valid email'),
@@ -31,9 +40,13 @@ export default function LoginPage() {
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
   const [err, setErr] = useState('');
   const router = useRouter();
+  const [next, setNext] = useState('');
 
   useEffect(() => {
-    const email = new URLSearchParams(window.location.search).get('email');
+    const query = new URLSearchParams(window.location.search);
+    const email = query.get('email');
+    setNext(returnTo());
+    setErr(GOOGLE_MESSAGES[query.get('oauth') ?? ''] ?? '');
     if (email) setValue('email', email, { shouldValidate: true });
   }, [setValue]);
 
@@ -46,7 +59,8 @@ export default function LoginPage() {
       });
       setCsrf(r.csrfToken);
       notifyAuthChanged();
-      router.push(getRoleHomeRoute(r.roles));
+      const back = r.roles.includes('CUSTOMER') ? returnTo() : '';
+      router.push(back || getRoleHomeRoute(r.roles));
       router.refresh();
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Unable to sign in.');
@@ -91,7 +105,7 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
+        <form method="post" className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
           <Field
             label="Email address"
             type="email"
@@ -123,6 +137,8 @@ export default function LoginPage() {
           </Button>
         </form>
 
+        <GoogleButton next={next || '/'} />
+
         <div className="space-y-2 border-t border-border pt-4 text-xs text-inksoft">
           <p>
             Forgot your password?{' '}
@@ -135,7 +151,9 @@ export default function LoginPage() {
           </p>
           <p>
             New to Med Easy?{' '}
-            <Link href="/register" className="font-semibold text-primary underline underline-offset-2">
+            <Link
+              href={next ? `/register?next=${encodeURIComponent(next)}` : '/register'}
+              className="font-semibold text-primary underline underline-offset-2">
               Create a customer account
             </Link>
           </p>

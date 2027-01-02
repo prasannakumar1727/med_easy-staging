@@ -5,7 +5,6 @@ import { FormEvent, useEffect, useMemo, useState } from 'react';
 import { useApi, useCartSummary, useMe } from '@/lib/hooks';
 import { rupees } from '@/lib/api';
 import {
-  AccountNavIcon,
   ArrowRightIcon,
   BagIcon,
   CameraIcon,
@@ -27,6 +26,9 @@ import {
   RxIllustrationCard,
   StatusPill,
 } from '@/components/common/MedUi';
+import { AuthButtons } from '@/components/AuthButtons';
+import { LocationPicker } from '@/components/LocationPicker';
+import { savePincode, usePincode } from '@/lib/location';
 
 interface Category {
   id: string;
@@ -44,6 +46,9 @@ interface CatalogueItem {
   categoryId: string | null;
   categoryName: string | null;
   fromPricePaise: string | null;
+  referencePricePaise: string | null;
+  imagePath: string | null;
+  rxUnverified: boolean;
   pharmacyCount: number;
   availablePharmacyCount: number;
 }
@@ -73,8 +78,7 @@ export default function HomePage() {
 
   const [searchInput, setSearchInput] = useState('');
   const [activeQuery, setActiveQuery] = useState('');
-  const [pincode, setPincode] = useState('');
-  const [pincodeDraft, setPincodeDraft] = useState('');
+  const pincode = usePincode();
   const [categoryId, setCategoryId] = useState('');
   const [showAll, setShowAll] = useState(false);
 
@@ -122,20 +126,6 @@ export default function HomePage() {
     setActiveQuery(searchInput.trim());
   };
 
-  const handleApplyPincode = (e: FormEvent) => {
-    e.preventDefault();
-    const cleaned = pincodeDraft.trim();
-    if (!cleaned) {
-      setPincode('');
-      setLocationModalOpen(false);
-      return;
-    }
-    if (/^\d{6}$/.test(cleaned)) {
-      setPincode(cleaned);
-      setLocationModalOpen(false);
-    }
-  };
-
   const selectedCategoryName = categoryId
     ? cleanCategoryName(categories.data?.find((c) => c.id === categoryId)?.name ?? 'Category')
     : '';
@@ -146,7 +136,7 @@ export default function HomePage() {
       <header className="bg-pine text-white">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 pb-4 pt-4 md:px-6">
           {/* Top brand + ETA + navigation row */}
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-3">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white">
                 <MedEasyMark size={24} showDot={false} />
@@ -209,13 +199,7 @@ export default function HomePage() {
                 <span className="sm:hidden">Demo</span>
               </Link>
 
-              <Link
-                href={me ? '/account' : '/login'}
-                aria-label="Profile and login"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-ink transition-colors hover:bg-mist"
-              >
-                <AccountNavIcon size={18} />
-              </Link>
+              <AuthButtons />
             </div>
           </div>
 
@@ -223,17 +207,14 @@ export default function HomePage() {
           <div className="flex items-center gap-1.5 text-xs text-white/90">
             <LocationPinIcon size={14} className="shrink-0 text-white/75" />
             <span className="truncate font-medium">
-              {pincode ? `PIN code ${pincode}, Tamil Nadu` : 'All verified demo pharmacies'}
+              {pincode ? `Delivering to PIN ${pincode}` : 'All verified pharmacies'}
             </span>
             <button
               type="button"
-              onClick={() => {
-                setPincodeDraft(pincode);
-                setLocationModalOpen(true);
-              }}
+              onClick={() => setLocationModalOpen(true)}
               className="ml-1 shrink-0 font-semibold text-white/85 underline underline-offset-2 hover:text-white"
             >
-              {pincode ? 'Change' : 'Set PIN'}
+              {pincode ? 'Change' : 'Set location'}
             </button>
           </div>
 
@@ -482,7 +463,7 @@ export default function HomePage() {
                   onClick={() => {
                     setSearchInput('');
                     setActiveQuery('');
-                    setPincode('');
+                    savePincode('');
                     setCategoryId('');
                   }}
                   className="text-xs font-semibold text-primary underline underline-offset-2"
@@ -492,10 +473,7 @@ export default function HomePage() {
               )}
               <button
                 type="button"
-                onClick={() => {
-                  setPincodeDraft(pincode);
-                  setLocationModalOpen(true);
-                }}
+                onClick={() => setLocationModalOpen(true)}
                 className="inline-flex items-center gap-1 text-xs text-inksoft hover:text-primary"
               >
                 <ClockIcon size={13} />
@@ -544,7 +522,17 @@ export default function HomePage() {
                       href={`/medicine/${item.id}`}
                       className="flex h-[68px] w-[60px] shrink-0 flex-col items-center justify-center self-start rounded-xl border border-border bg-mist px-1 text-center text-primary"
                     >
-                      <MedicineIllustration form={item.name} size={20} />
+                      {item.imagePath ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={item.imagePath}
+                          alt={item.name}
+                          loading="lazy"
+                          className="h-9 w-full object-contain"
+                        />
+                      ) : (
+                        <MedicineIllustration form={item.name} size={20} />
+                      )}
                       <span className="mt-1 max-w-full truncate text-[10px] font-semibold uppercase text-inksoft">
                         {formLabel}
                       </span>
@@ -567,8 +555,17 @@ export default function HomePage() {
 
                       <div className="mt-1.5 flex flex-wrap items-baseline gap-1.5">
                         <span className="text-sm font-bold tabular-nums text-ink">
-                          {item.fromPricePaise ? rupees(item.fromPricePaise) : 'Unavailable'}
+                          {item.fromPricePaise
+                            ? rupees(item.fromPricePaise)
+                            : item.pharmacyCount === 0 && item.referencePricePaise
+                              ? 'Not sold here yet'
+                              : 'Unavailable'}
                         </span>
+                        {item.pharmacyCount === 0 && item.referencePricePaise && (
+                          <span className="text-[11px] text-inksoft">
+                            List price {rupees(item.referencePricePaise)}
+                          </span>
+                        )}
                         {item.fromPricePaise && (
                           <span className="text-[11px] font-medium text-inksoft">
                             onwards · {item.availablePharmacyCount}{' '}
@@ -593,7 +590,7 @@ export default function HomePage() {
 
                     {/* Right Column: Top Rx badge + Bottom View/Compare button */}
                     <div className="flex shrink-0 flex-col items-end justify-between gap-2">
-                      {item.requiresRx ? (
+                      {item.requiresRx && !item.rxUnverified ? (
                         <StatusPill tone="rx" label="Rx" showDot={false} />
                       ) : item.isChronicEligible ? (
                         <StatusPill tone="info" label="Refill" showDot={false} />
@@ -662,46 +659,20 @@ export default function HomePage() {
       <Modal
         open={locationModalOpen}
         onClose={() => setLocationModalOpen(false)}
-        title="Set Delivery PIN Code"
-        subtitle="Filter medicine prices by verified pharmacies serving your PIN code"
+        title="Where should we deliver?"
+        subtitle="See pharmacies that serve your area"
       >
-        <form onSubmit={handleApplyPincode} className="space-y-4">
-          <div className="space-y-1">
-            <label htmlFor="pin-input" className="block text-xs font-semibold text-ink">
-              6-digit PIN Code
-            </label>
-            <input
-              id="pin-input"
-              type="text"
-              inputMode="numeric"
-              maxLength={6}
-              pattern="[0-9]{6}"
-              value={pincodeDraft}
-              onChange={(e) => setPincodeDraft(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              placeholder="e.g. 600001"
-              className="w-full rounded-xl border border-border px-3.5 py-2.5 text-sm tabular-nums"
-            />
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setPincode('');
-                setPincodeDraft('');
-                setLocationModalOpen(false);
-              }}
-              className="rounded-xl border border-border bg-white px-4 py-2 text-xs font-semibold text-ink hover:bg-mist"
-            >
-              Show all hubs
-            </button>
-            <button
-              type="submit"
-              className="rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-pine"
-            >
-              Apply PIN
-            </button>
-          </div>
-        </form>
+        <LocationPicker />
+        <button
+          type="button"
+          onClick={() => {
+            savePincode('');
+            setLocationModalOpen(false);
+          }}
+          className="mt-3 text-xs font-semibold text-primary underline"
+        >
+          Show all pharmacies
+        </button>
       </Modal>
 
       {/* How It Works Modal */}

@@ -43,6 +43,11 @@ const schema = z.object({
   SMTP_PASS: z.string().optional().default(''),
   SMTP_FROM: z.string().optional().default(''),
   WHATSAPP_PROVIDER: z.enum(['none', 'mock', 'cloud_api']).default('none'),
+  // Google sign-in is offered only when both are set.
+  GOOGLE_CLIENT_ID: z.string().trim().optional().default(''),
+  GOOGLE_CLIENT_SECRET: z.string().trim().optional().default(''),
+  // Reverse geocoder for "Use my current location". 'none' switches the lookup off.
+  GEOCODER_URL: z.string().optional().default('https://nominatim.openstreetmap.org/reverse'),
   RX_MEDICINE_SALES_ENABLED: z.enum(['true', 'false']).default('false'),
 });
 type EnvShape = z.infer<typeof schema>;

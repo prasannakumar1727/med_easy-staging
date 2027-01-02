@@ -14,6 +14,7 @@ import {
 } from '@/components/icons/MedIcons';
 import { ErrorBanner, getRoleHomeRoute } from '@/components/common/MedUi';
 import { Button, Card, Field, Skeleton } from '@/components/ui';
+import { ProfileCard } from '@/components/ProfileCard';
 
 interface Address {
   id: string;
@@ -103,7 +104,7 @@ export default function CustomerAccountPage() {
 
   return (
     <div className="space-y-5">
-      <Card className="flex flex-wrap items-center justify-between gap-4 bg-pine text-white border-pine">
+      <Card className="flex flex-wrap items-center justify-between gap-4 !bg-pine text-white border-pine">
         <div className="flex items-center gap-3.5">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-pine">
             <AccountNavIcon size={22} />
@@ -185,6 +186,8 @@ export default function CustomerAccountPage() {
           </div>
         </Link>
       </div>
+
+      {isCustomer && <ProfileCard />}
 
       {isCustomer && (
         <div className="grid gap-5 md:grid-cols-2">

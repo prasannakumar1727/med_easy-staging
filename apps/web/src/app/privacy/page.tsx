@@ -55,6 +55,19 @@ export default function PrivacyPage() {
         </p>
       </Card>
 
+      <Card className="space-y-3">
+        <h2 className="font-semibold text-slate-900">Location and Google sign-in</h2>
+        <p className="text-sm text-slate-700">
+          If you press “Use my current location”, your position is sent once, rounded to about 100
+          metres, to our server and to OpenStreetMap to find a PIN code. The coordinates are not
+          saved. Only the PIN code is remembered in this browser.
+        </p>
+        <p className="text-sm text-slate-700">
+          If you choose Google sign-in, we receive your name, email address and Google account
+          identifier. We do not receive your Google password.
+        </p>
+      </Card>
+
       <Link className="inline-block text-sm font-medium text-brand-700 underline" href="/register">
         Return to registration
       </Link>

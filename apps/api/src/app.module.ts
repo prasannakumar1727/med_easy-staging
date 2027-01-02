@@ -15,6 +15,10 @@ import { Env, loadEnv } from './config/env';
 import { AllExceptionsFilter } from './common/errors';
 import { AuthGuard, TenantContextInterceptor } from './common/auth';
 import { AuthController } from './modules/auth/auth.controller';
+import { GoogleAuthController } from './modules/auth/google.controller';
+import { GoogleAuthService } from './modules/auth/google.service';
+import { AccountController } from './modules/account/account.controller';
+import { LocationController } from './modules/location/location.controller';
 import { AuthService } from './modules/auth/auth.service';
 import { OrdersService } from './modules/orders/orders.service';
 import { PaymentsService } from './modules/payments/payments.service';
@@ -49,6 +53,9 @@ export function buildModule(env: Env = loadEnv()) {
     ],
     controllers: [
       AuthController,
+      GoogleAuthController,
+      AccountController,
+      LocationController,
       HealthController,
       C.CatalogueController,
       C.SystemController,
@@ -69,6 +76,7 @@ export function buildModule(env: Env = loadEnv()) {
       { provide: Env, useValue: env },
       { provide: Db, useValue: new Db(new Pool({ connectionString: env.DATABASE_URL, max: 20 })) },
       AuthService,
+      GoogleAuthService,
       OrdersService,
       PaymentsService,
       WhatsappService,

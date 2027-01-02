@@ -112,7 +112,7 @@ async function assertDatabaseContainsOnlyThisDemo(client: PoolClient) {
   for (const table of DEMO_BUSINESS_TABLES) {
     const untagged = await client.query(
       `SELECT 1 FROM "${table}" entity
-        WHERE NOT EXISTS (
+        WHERE ${table === 'medicines' ? 'entity.source IS NULL AND' : ''} NOT EXISTS (
           SELECT 1 FROM demo_record_registry registry
            WHERE registry.dataset=$1 AND registry."entityType"=$2 AND registry."entityId"=entity.id
         )

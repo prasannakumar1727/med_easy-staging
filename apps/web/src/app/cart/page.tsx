@@ -16,6 +16,9 @@ import {
 } from '@/components/icons/MedIcons';
 import { ErrorBanner, StatusPill } from '@/components/common/MedUi';
 import { Async, Button, Card, Field, Notice, Skeleton } from '@/components/ui';
+import { GuestCart } from '@/components/GuestCart';
+import { LocationPicker } from '@/components/LocationPicker';
+import { useGuestMerge } from '@/lib/guestCart';
 
 type PaymentMethod = 'UPI' | 'COD';
 
@@ -84,6 +87,12 @@ function AddressForm({ onSaved }: { onSaved: () => void }) {
   return (
     <form onSubmit={submit} className="space-y-3 rounded-xl border border-border bg-background p-4">
       <h3 className="font-headings text-sm font-bold text-ink">Add delivery address</h3>
+      <LocationPicker
+        manual={false}
+        onResolved={(area) =>
+          setValues((v) => ({ ...v, pincode: area.pincode, city: area.city ?? v.city }))
+        }
+      />
       <Field
         label="Street address"
         value={values.line1}
@@ -129,7 +138,8 @@ export default function CartPage() {
   const me = useMe();
   const isCustomer = Boolean(me?.roles.includes('CUSTOMER'));
 
-  const cart = useApi<CartData>(isCustomer ? '/cart' : null);
+  const merge = useGuestMerge(isCustomer);
+  const cart = useApi<CartData>(isCustomer && merge.ready ? '/cart' : null);
   const addresses = useApi<Address[]>(isCustomer ? '/addresses' : null);
   const paymentOpts = useApi<PaymentOptions>(isCustomer ? '/orders/delivery-fee' : null);
   const prescriptions = useApi<Prescription[]>(isCustomer ? '/prescriptions/mine' : null);
@@ -241,8 +251,10 @@ export default function CartPage() {
         </p>
       </div>
 
-      {me === undefined ? (
+      {me === undefined || (isCustomer && !merge.ready) ? (
         <Skeleton />
+      ) : me === null ? (
+        <GuestCart />
       ) : !isCustomer ? (
         <Card className="space-y-3 py-8 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-mist text-primary">
@@ -270,6 +282,12 @@ export default function CartPage() {
       ) : (
         <>
           <ErrorBanner message={error} />
+          {(merge.skipped > 0 || merge.failed) && (
+            <Notice>
+              Some items chosen before you signed in could not be added: they may be from another
+              pharmacy than your saved cart, or out of stock.
+            </Notice>
+          )}
           {notice && <Notice>{notice}</Notice>}
 
           <Async
